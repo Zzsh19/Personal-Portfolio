@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>无限随机中英文像素打砖块 / Pixel Brick Breaker</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #0b0f19;
+            color: #f8fafc;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 45%, #162038 0%, #090d16 70%);
+            cursor: none;
+        }
+
+        /* 顶部半透明 HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 38px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            z-index: 10;
+            font-size: 13px;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .hud-label {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .hud-value {
+            color: #f8fafc;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #lives-container {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .life-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #f43f5e;
+            box-shadow: 0 0 6px rgba(244, 63, 94, 0.8);
+        }
+
+        .life-dot.empty {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: none;
+        }
+
+        .hud-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #e2e8f0;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        .hud-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        /* 关卡横幅 */
+        #level-banner {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            padding: 12px 28px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #e0f2fe;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 15;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        #level-banner.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* 遮罩弹窗 */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.82);
+            backdrop-filter: blur(6px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            z-index: 20;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .overlay h1 {
+            font-size: 42px;
+            background: linear-gradient(135deg, #38bdf8, #a78bfa, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+
+        .overlay p {
+            color: #cbd5e1;
+            font-size: 15px;
+            max-width: 560px;
+            line-height: 1.6;
+        }
+
+        .primary-btn {
+            margin-top: 8px;
+            padding: 12px 34px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #0b0f19;
+            background: linear-gradient(135deg, #38bdf8, #818cf8);
+            border: none;
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 6px 24px rgba(56, 189, 248, 0.35);
+            transition: transform 0.12s, box-shadow 0.15s;
+        }
+
+        .primary-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(56, 189, 248, 0.5);
+        }
+
+        .tip-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .tip-pill {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 12px;
+            color: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 顶部 HUD -->
+        <div id="hud">
+            <div class="hud-group">
+                <div class="hud-item">
+                    <span class="hud-label" id="lblScore">分数</span>
+                    <span class="hud-value" id="scoreText">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label" id="lblHigh">最高</span>
+                    <span class="hud-value" id="highScoreText">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label" id="lblLevel">关卡</span>
+                    <span class="hud-value" id="levelText">1</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label" id="lblShape">文字</span>
+                    <span class="hud-value" id="shapeNameText" style="color: #7dd3fc;">-</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label" id="lblBricks">砖块</span>
+                    <span class="hud-value" id="bricksLeftText">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label" id="lblBallCount">球数</span>
+                    <span class="hud-value" id="ballCountText" style="color: #38bdf8;">1</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label" id="lblLives">生命</span>
+                    <span id="lives-container"></span>
+                </div>
+                <div class="hud-item" style="background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 999px; padding: 2px 9px;">
+                    <span class="hud-label" id="lblTimer" style="color: #fde047;">翻倍</span>
+                    <span class="hud-value" id="ballTimerText" style="color: #fef08a; font-size: 12px;">5s</span>
+                </div>
+            </div>
+
+            <div class="hud-group">
+                <button class="hud-btn" id="langBtn">EN</button>
+                <button class="hud-btn" id="muteBtn">🔊 音效</button>
+                <button class="hud-btn" id="pauseBtn">⏸ 暂停</button>
+                <button class="hud-btn" id="fullscreenBtn">⛶ 全屏</button>
+            </div>
+        </div>
+
+        <div id="level-banner">第 1 关</div>
+
+        <!-- 开始界面 -->
+        <div id="start-screen" class="overlay">
+            <h1 id="startTitle">无限随机中英文像素打砖块</h1>
+            <p id="startDesc">100% 全底边挡板已就绪，每关自动发球开局。<br>每关在画面中央随机生成中英文像素化文字图案，每 5 秒小球数量翻倍（上限 128 球）！</p>
+            <div class="tip-pills">
+                <span class="tip-pill" id="tipMulti">多：立即多球</span>
+                <span class="tip-pill" id="tipPause">P / Esc：暂停</span>
+            </div>
+            <button class="primary-btn" id="startBtn">开始游戏</button>
+        </div>
+
+        <!-- 暂停界面 -->
+        <div id="pause-screen" class="overlay hidden">
+            <h1 id="pauseTitle">已暂停</h1>
+            <p id="pauseDesc">点击继续或按 P / Esc 恢复游戏</p>
+            <button class="primary-btn" id="resumeBtn">继续游戏</button>
+        </div>
+
+        <!-- 结束界面 -->
+        <div id="game-over-screen" class="overlay hidden">
+            <h1 id="overTitle" style="background: linear-gradient(135deg, #fb7185, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">游戏结束</h1>
+            <p id="overStats">最终分数：<strong id="finalScore" style="color:#fff; font-size:20px;">0</strong> | 最高记录：<strong id="finalHighScore" style="color:#facc15; font-size:20px;">0</strong></p>
+            <button class="primary-btn" id="restartBtn">再来一局</button>
+        </div>
+    </div>
+
+<script>
+(() => {
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // HUD 元素
+    const scoreTextEl = document.getElementById("scoreText");
+    const highScoreTextEl = document.getElementById("highScoreText");
+    const levelTextEl = document.getElementById("levelText");
+    const shapeNameTextEl = document.getElementById("shapeNameText");
+    const bricksLeftTextEl = document.getElementById("bricksLeftText");
+    const ballCountTextEl = document.getElementById("ballCountText");
+    const livesContainerEl = document.getElementById("lives-container");
+    const ballTimerTextEl = document.getElementById("ballTimerText");
+    const levelBannerEl = document.getElementById("level-banner");
+
+    const startScreen = document.getElementById("start-screen");
+    const pauseScreen = document.getElementById("pause-screen");
+    const gameOverScreen = document.getElementById("game-over-screen");
+
+    const startBtn = document.getElementById("startBtn");
+    const resumeBtn = document.getElementById("resumeBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const langBtn = document.getElementById("langBtn");
+
+    // --- 多语言配置 ---
+    const I18N = {
+        zh: {
+            docTitle: "无限随机中英文像素打砖块",
+            score: "分数",
+            high: "最高",
+            level: "关卡",
+            shape: "文字",
+            bricks: "砖块",
+            ballCount: "球数",
+            lives: "生命",
+            timer: "翻倍",
+            soundOn: "🔊 音效",
+            soundOff: "🔇 静音",
+            pause: "⏸ 暂停",
+            resume: "▶ 继续",
+            fullscreen: "⛶ 全屏",
+            langSwitch: "EN",
+            startTitle: "无限随机中英文像素打砖块",
+            startDesc: "100% 全底边挡板已就绪，每关自动发球开局。<br>每关在画面中央随机生成中英文像素化文字图案，每 5 秒小球数量翻倍（上限 128 球）！",
+            tipMulti: "多：立即多球",
+            tipPause: "P / Esc：暂停",
+            startBtn: "开始游戏",
+            pauseTitle: "已暂停",
+            pauseDesc: "点击继续或按 P / Esc 恢复游戏",
+            resumeBtn: "继续游戏",
+            overTitle: "游戏结束",
+            finalLabel: "最终分数：",
+            bestLabel: "最高记录：",
+            restartBtn: "再来一局",
+            banner: (lv, word) => `第 ${lv} 关 · ${word}`,
+            puMulti: "多"
+        },
+        en: {
+            docTitle: "Infinite Pixel Word Brick Breaker",
+            score: "Score",
+            high: "Best",
+            level: "Level",
+            shape: "Word",
+            bricks: "Bricks",
+            ballCount: "Balls",
+            lives: "Lives",
+            timer: "x2 Ball",
+            soundOn: "🔊 Sound",
+            soundOff: "🔇 Muted",
+            pause: "⏸ Pause",
+            resume: "▶ Resume",
+            fullscreen: "⛶ Full",
+            langSwitch: "中文",
+            startTitle: "Pixel Word Brick Breaker",
+            startDesc: "100% full-width paddle ready. Every level starts automatically!<br>Random pixelized words appear centered each round, ball count DOUBLES every 5s (max 128).",
+            tipMulti: "M: Multi-Ball",
+            tipPause: "P / Esc: Pause",
+            startBtn: "Start Game",
+            pauseTitle: "Paused",
+            pauseDesc: "Click Resume or press P / Esc to continue",
+            resumeBtn: "Resume",
+            overTitle: "Game Over",
+            finalLabel: "Final Score: ",
+            bestLabel: "Best: ",
+            restartBtn: "Play Again",
+            banner: (lv, word) => `Level ${lv} · ${word}`,
+            puMulti: "M"
+        }
+    };
+
+    let lang = localStorage.getItem("brickman_lang") || "zh";
+
+    function applyLanguage() {
+        const t = I18N[lang];
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+        document.title = t.docTitle;
+
+        document.getElementById("lblScore").textContent = t.score;
+        document.getElementById("lblHigh").textContent = t.high;
+        document.getElementById("lblLevel").textContent = t.level;
+        document.getElementById("lblShape").textContent = t.shape;
+        document.getElementById("lblBricks").textContent = t.bricks;
+        document.getElementById("lblBallCount").textContent = t.ballCount;
+        document.getElementById("lblLives").textContent = t.lives;
+        document.getElementById("lblTimer").textContent = t.timer;
+
+        langBtn.textContent = t.langSwitch;
+        muteBtn.textContent = muted ? t.soundOff : t.soundOn;
+        pauseBtn.textContent = gameState === "paused" ? t.resume : t.pause;
+        fullscreenBtn.textContent = t.fullscreen;
+
+        document.getElementById("startTitle").textContent = t.startTitle;
+        document.getElementById("startDesc").innerHTML = t.startDesc;
+        document.getElementById("tipMulti").textContent = t.tipMulti;
+        document.getElementById("tipPause").textContent = t.tipPause;
+        startBtn.textContent = t.startBtn;
+
+        document.getElementById("pauseTitle").textContent = t.pauseTitle;
+        document.getElementById("pauseDesc").textContent = t.pauseDesc;
+        resumeBtn.textContent = t.resumeBtn;
+
+        document.getElementById("overTitle").textContent = t.overTitle;
+        document.getElementById("overStats").innerHTML =
+            `${t.finalLabel}<strong id="finalScore" style="color:#fff; font-size:20px;">${score}</strong> | ` +
+            `${t.bestLabel}<strong id="finalHighScore" style="color:#facc15; font-size:20px;">${highScore}</strong>`;
+        restartBtn.textContent = t.restartBtn;
+    }
+
+    // --- 核心常量 ---
+    const HUD_HEIGHT = 38;
+    const BALL_RADIUS = 5;
+    const PADDLE_HEIGHT = 14;
+    const PADDLE_MARGIN_BOTTOM = 0;
+
+    function getBasePaddleWidth() {
+        return viewWidth;
+    }
+
+    // 像素化砖块参数
+    const BRICK_MAX_SIZE = 14;
+    const BRICK_PADDING = 1.5;
+
+    // 自动翻倍计时器（每 5 秒数量翻倍，上限 128 个）
+    const AUTO_BALL_INTERVAL = 5;
+    const MAX_AUTO_BALLS = 128;
+
+    // --- 状态变量 ---
+    let viewWidth = window.innerWidth;
+    let viewHeight = window.innerHeight;
+    let gameState = "start"; // start | playing | paused | gameover
+    let animationId = null;
+
+    let score = 0;
+    let highScore = Number(localStorage.getItem("brickman_high_score") || 0);
+    let level = 1;
+    let lives = 3;
+    let currentShapeName = "-";
+    let lastWord = "";
+
+    let paddleWidth = getBasePaddleWidth();
+    let paddleX = 0;
+
+    let autoBallElapsed = 0;
+    let autoLaunchTimer = null;
+    let lastFrameTime = 0;
+    let shakeTime = 0;
+    let muted = false;
+
+    let balls = [];
+    let bricks = [];
+    let particles = [];
+    let powerUps = [];
+
+    // --- Web Audio 简易音效 ---
+    let audioCtx = null;
+    function ensureAudio() {
+        if (!audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) audioCtx = new AudioCtx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+        }
+    }
+
+    function playTone(freq, duration = 0.06, type = "sine", vol = 0.06) {
+        if (muted || !audioCtx) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+    }
+
+    const sound = {
+        paddle: () => playTone(320, 0.06, "triangle", 0.07),
+        wall: () => playTone(220, 0.04, "sine", 0.04),
+        brick: (hp) => playTone(hp > 1 ? 420 : 580 + Math.random() * 140, 0.05, "square", 0.03),
+        powerUp: () => {
+            playTone(520, 0.08, "sine", 0.06);
+            setTimeout(() => playTone(780, 0.12, "sine", 0.06), 70);
+        },
+        lose: () => playTone(140, 0.25, "sawtooth", 0.08)
+    };
+
+    // --- 中英文像素化词库 ---
+    const EN_WORDS = [
+        "HI", "WIN", "COOL", "LOVE", "STAR", "GAME", "PLAY", "FIRE",
+        "NEON", "CODE", "BOOM", "GO!", "EPIC", "HERO", "HEAT", "GGWP"
+    ];
+    const ZH_WORDS = [
+        "你好", "快乐", "发财", "加油", "好运", "无敌", "暴富", "开心",
+        "星辰", "梦想", "冲鸭", "暴击", "满分", "起飞", "上分", "大吉",
+        "爱", "福", "乐", "赢"
+    ];
+
+    function pickRandomWord() {
+        const pool = lang === "en" ? EN_WORDS : [...EN_WORDS, ...ZH_WORDS];
+        let word;
+        do {
+            word = pool[Math.floor(Math.random() * pool.length)];
+        } while (word === lastWord && pool.length > 1);
+        lastWord = word;
+        return word;
+    }
+
+    function generatePixelizedTextMatrix(text) {
+        const off = document.createElement("canvas");
+        const offCtx = off.getContext("2d", { willReadFrequently: true });
+
+        const isChinese = /[\u4e00-\u9fa5]/.test(text);
+        const fontSize = isChinese ? 42 : 48;
+        const fontSpec = `900 ${fontSize}px 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif`;
+
+        offCtx.font = fontSpec;
+        const metrics = offCtx.measureText(text);
+        const textW = Math.ceil(metrics.width);
+        const padX = 12;
+        const padY = 12;
+
+        off.width = Math.max(40, textW + padX * 2);
+        off.height = Math.max(40, Math.ceil(fontSize * 1.25) + padY * 2);
+
+        offCtx.clearRect(0, 0, off.width, off.height);
+        offCtx.font = fontSpec;
+        offCtx.fillStyle = "#ffffff";
+        offCtx.textAlign = "center";
+        offCtx.textBaseline = "middle";
+        offCtx.fillText(text, off.width / 2, off.height / 2);
+
+        const imgData = offCtx.getImageData(0, 0, off.width, off.height).data;
+        const step = 2;
+        const rawGrid = [];
+        for (let y = 0; y < off.height; y += step) {
+            const row = [];
+            for (let x = 0; x < off.width; x += step) {
+                const alpha = imgData[(y * off.width + x) * 4 + 3];
+                row.push(alpha > 110 ? 1 : 0);
+            }
+            rawGrid.push(row);
+        }
+
+        let minR = rawGrid.length, maxR = -1;
+        let minC = rawGrid[0].length, maxC = -1;
+        for (let r = 0; r < rawGrid.length; r++) {
+            for (let c = 0; c < rawGrid[r].length; c++) {
+                if (rawGrid[r][c] === 1) {
+                    if (r < minR) minR = r;
+                    if (r > maxR) maxR = r;
+                    if (c < minC) minC = c;
+                    if (c > maxC) maxC = c;
+                }
+            }
+        }
+
+        if (maxR < minR || maxC < minC) return [[1]];
+
+        const trimmed = [];
+        for (let r = minR; r <= maxR; r++) {
+            trimmed.push(rawGrid[r].slice(minC, maxC + 1));
+        }
+        return trimmed;
+    }
+
+    // --- 初始化与尺寸自适应 ---
+    function resizeCanvas() {
+        viewWidth = window.innerWidth;
+        viewHeight = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(viewWidth * dpr);
+        canvas.height = Math.floor(viewHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        paddleWidth = getBasePaddleWidth();
+        paddleX = 0;
+    }
+
+    window.addEventListener("resize", () => {
+        resizeCanvas();
+        if (gameState === "playing" || gameState === "paused") {
+            draw();
+        }
+    });
+
+    function getBaseBallSpeed() {
+        const scale = Math.min(1.35, Math.max(0.85, viewWidth / 1280));
+        return (5.6 + Math.min(level * 0.25, 2.8)) * scale;
+    }
+
+    function createBall(attached = false, x = 0, y = 0, vx = 0, vy = 0) {
+        return {
+            x: attached ? paddleX + paddleWidth / 2 : x,
+            y: attached ? viewHeight - PADDLE_MARGIN_BOTTOM - PADDLE_HEIGHT - BALL_RADIUS - 2 : y,
+            vx,
+            vy,
+            attached,
+            trail: []
+        };
+    }
+
+    function normalizeBallVelocity(b, targetSpeed) {
+        const mag = Math.hypot(b.vx, b.vy) || 1;
+        b.vx = (b.vx / mag) * targetSpeed;
+        b.vy = (b.vy / mag) * targetSpeed;
+        if (Math.abs(b.vy) < targetSpeed * 0.28) {
+            b.vy = (b.vy < 0 ? -1 : 1) * targetSpeed * 0.28;
+            const rem = Math.sqrt(Math.max(0, targetSpeed * targetSpeed - b.vy * b.vy));
+            b.vx = (b.vx < 0 ? -1 : 1) * rem;
+        }
+    }
+
+    function showBanner(text) {
+        levelBannerEl.textContent = text;
+        levelBannerEl.classList.add("show");
+        setTimeout(() => levelBannerEl.classList.remove("show"), 1400);
+    }
+
+    function scheduleAutoLaunch(delayMs = 450) {
+        if (autoLaunchTimer) clearTimeout(autoLaunchTimer);
+        autoLaunchTimer = setTimeout(() => {
+            if (gameState === "playing") {
+                launchAttachedBalls();
+            }
+        }, delayMs);
+    }
+
+    function initLevel() {
+        bricks = [];
+        powerUps = [];
+
+        const word = pickRandomWord();
+        currentShapeName = word;
+        const matrix = generatePixelizedTextMatrix(word);
+        const rows = matrix.length;
+        const cols = matrix[0].length;
+
+        const usableWidth = Math.max(320, viewWidth * 0.86);
+        const playAreaHeight = Math.max(240, viewHeight - HUD_HEIGHT - PADDLE_MARGIN_BOTTOM - PADDLE_HEIGHT);
+        const usableHeight = playAreaHeight * 0.58;
+
+        const maxBrickW = (usableWidth - (cols - 1) * BRICK_PADDING) / cols;
+        const maxBrickH = (usableHeight - (rows - 1) * BRICK_PADDING) / rows;
+        const brickSize = Math.max(5, Math.min(BRICK_MAX_SIZE, maxBrickW, maxBrickH));
+
+        const totalW = cols * brickSize + (cols - 1) * BRICK_PADDING;
+        const totalH = rows * brickSize + (rows - 1) * BRICK_PADDING;
+
+        const startX = (viewWidth - totalW) / 2;
+        const startY = HUD_HEIGHT + (playAreaHeight - totalH) / 2;
+
+        const hueBase = Math.floor(Math.random() * 360);
+        const hueRange = 65 + Math.floor(Math.random() * 60);
+
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                if (matrix[r][c] !== 1) continue;
+
+                const x = startX + c * (brickSize + BRICK_PADDING);
+                const y = startY + r * (brickSize + BRICK_PADDING);
+
+                const hue = (hueBase + (c / Math.max(1, cols)) * hueRange + (r / Math.max(1, rows)) * 20) % 360;
+                const light = 56 + ((r % 3) * 5);
+                const maxHp = (level >= 3 && Math.random() < Math.min(0.22, level * 0.03)) ? 2 : 1;
+
+                bricks.push({
+                    x, y, w: brickSize, h: brickSize,
+                    status: 1,
+                    hp: maxHp,
+                    maxHp,
+                    color: `hsl(${hue}, 82%, ${light}%)`,
+                    pattern: (c + r) % 4
+                });
+            }
+        }
+
+        paddleWidth = getBasePaddleWidth();
+        paddleX = 0;
+        balls = [createBall(true)];
+        autoBallElapsed = 0;
+        lastFrameTime = performance.now();
+
+        updateUI();
+        showBanner(I18N[lang].banner(level, currentShapeName));
+        scheduleAutoLaunch(450);
+    }
+
+    function startGame() {
+        ensureAudio();
+        score = 0;
+        level = 1;
+        lives = 3;
+        autoBallElapsed = 0;
+        lastFrameTime = performance.now();
+        particles = [];
+        powerUps = [];
+        shakeTime = 0;
+        gameState = "playing";
+
+        startScreen.classList.add("hidden");
+        pauseScreen.classList.add("hidden");
+        gameOverScreen.classList.add("hidden");
+        pauseBtn.textContent = I18N[lang].pause;
+
+        initLevel();
+        if (animationId) cancelAnimationFrame(animationId);
+        loop();
+    }
+
+    function togglePause() {
+        const t = I18N[lang];
+        if (gameState === "playing") {
+            gameState = "paused";
+            pauseScreen.classList.remove("hidden");
+            pauseBtn.textContent = t.resume;
+        } else if (gameState === "paused") {
+            gameState = "playing";
+            lastFrameTime = performance.now();
+            pauseScreen.classList.add("hidden");
+            pauseBtn.textContent = t.pause;
+            if (balls.some(b => b.attached)) scheduleAutoLaunch(250);
+        }
+    }
+
+    function launchAttachedBalls() {
+        ensureAudio();
+        const speed = getBaseBallSpeed();
+        for (const b of balls) {
+            if (b.attached) {
+                b.attached = false;
+                const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.65;
+                b.vx = Math.cos(angle) * speed;
+                b.vy = Math.sin(angle) * speed;
+            }
+        }
+    }
+
+    function spawnParticles(x, y, color, count = 6) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const spd = 1 + Math.random() * 3.5;
+            particles.push({
+                x, y,
+                vx: Math.cos(angle) * spd,
+                vy: Math.sin(angle) * spd,
+                life: 1,
+                size: 2 + Math.random() * 2.5,
+                color
+            });
+        }
+    }
+
+    // 仅掉落增加球数量的功能球
+    function maybeSpawnPowerUp(x, y) {
+        if (Math.random() > 0.035) return;
+        powerUps.push({ x, y, vy: 2.3, type: "multi", size: 12 });
+    }
+
+    function applyMultiBallPowerUp() {
+        sound.powerUp();
+        if (balls.length < MAX_AUTO_BALLS) {
+            const src = balls.find(b => !b.attached) || balls[0];
+            if (src) {
+                const speed = getBaseBallSpeed();
+                const baseAngle = Math.atan2(src.vy, src.vx);
+                for (const off of [-0.35, 0.35]) {
+                    if (balls.length >= MAX_AUTO_BALLS) break;
+                    const nb = createBall(false, src.x, src.y, Math.cos(baseAngle + off) * speed, Math.sin(baseAngle + off) * speed);
+                    normalizeBallVelocity(nb, speed);
+                    balls.push(nb);
+                }
+            }
+        }
+    }
+
+    // --- 逻辑更新 ---
+    function update() {
+        if (gameState !== "playing") return;
+
+        const now = performance.now();
+        const dt = lastFrameTime > 0 ? Math.min(0.1, (now - lastFrameTime) / 1000) : 0;
+        lastFrameTime = now;
+
+        paddleWidth = getBasePaddleWidth();
+        paddleX = 0;
+
+        // 每 5 秒小球数量翻倍（直到达到上限 MAX_AUTO_BALLS）
+        const hasActiveBall = balls.some(b => !b.attached);
+        if (hasActiveBall && balls.length < MAX_AUTO_BALLS) {
+            autoBallElapsed += dt;
+            if (autoBallElapsed >= AUTO_BALL_INTERVAL) {
+                autoBallElapsed = 0;
+                const speed = getBaseBallSpeed();
+                const currentCount = balls.length;
+                const toAdd = Math.min(currentCount, MAX_AUTO_BALLS - currentCount);
+
+                for (let k = 0; k < toAdd; k++) {
+                    const source = balls[k];
+                    const angle = Math.atan2(source.vy, source.vx);
+                    const offset = (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.2);
+                    const nb = createBall(
+                        false,
+                        source.x,
+                        source.y,
+                        Math.cos(angle + offset) * speed,
+                        Math.sin(angle + offset) * speed
+                    );
+                    normalizeBallVelocity(nb, speed);
+                    balls.push(nb);
+                    if (k < 16) spawnParticles(nb.x, nb.y, "#facc15", 4);
+                }
+                sound.powerUp();
+            }
+        }
+
+        if (shakeTime > 0) shakeTime -= dt;
+
+        const paddleY = viewHeight - PADDLE_MARGIN_BOTTOM - PADDLE_HEIGHT;
+        const subSteps = 3;
+
+        for (let i = balls.length - 1; i >= 0; i--) {
+            const b = balls[i];
+            if (b.attached) {
+                b.x = paddleX + paddleWidth / 2;
+                b.y = paddleY - BALL_RADIUS - 2;
+                continue;
+            }
+
+            const speed = getBaseBallSpeed();
+            normalizeBallVelocity(b, speed);
+
+            for (let s = 0; s < subSteps; s++) {
+                b.x += b.vx / subSteps;
+                b.y += b.vy / subSteps;
+
+                if (b.x - BALL_RADIUS < 0) {
+                    b.x = BALL_RADIUS;
+                    b.vx = Math.abs(b.vx);
+                    sound.wall();
+                } else if (b.x + BALL_RADIUS > viewWidth) {
+                    b.x = viewWidth - BALL_RADIUS;
+                    b.vx = -Math.abs(b.vx);
+                    sound.wall();
+                }
+                if (b.y - BALL_RADIUS < HUD_HEIGHT) {
+                    b.y = HUD_HEIGHT + BALL_RADIUS;
+                    b.vy = Math.abs(b.vy);
+                    sound.wall();
+                }
+
+                if (
+                    b.vy > 0 &&
+                    b.y + BALL_RADIUS >= paddleY &&
+                    b.y - BALL_RADIUS <= paddleY + PADDLE_HEIGHT &&
+                    b.x + BALL_RADIUS >= paddleX &&
+                    b.x - BALL_RADIUS <= paddleX + paddleWidth
+                ) {
+                    b.y = paddleY - BALL_RADIUS;
+                    const hit = ((b.x - (paddleX + paddleWidth / 2)) / (paddleWidth / 2));
+                    const clamped = Math.max(-0.92, Math.min(0.92, hit));
+                    const angle = -Math.PI / 2 + clamped * (Math.PI / 3);
+                    b.vx = Math.cos(angle) * speed;
+                    b.vy = Math.sin(angle) * speed;
+                    sound.paddle();
+                }
+
+                for (let j = 0; j < bricks.length; j++) {
+                    const br = bricks[j];
+                    if (br.status === 0) continue;
+
+                    const closestX = Math.max(br.x, Math.min(b.x, br.x + br.w));
+                    const closestY = Math.max(br.y, Math.min(b.y, br.y + br.h));
+                    const dx = b.x - closestX;
+                    const dy = b.y - closestY;
+
+                    if (dx * dx + dy * dy <= BALL_RADIUS * BALL_RADIUS) {
+                        const overlapLeft = (b.x + BALL_RADIUS) - br.x;
+                        const overlapRight = (br.x + br.w) - (b.x - BALL_RADIUS);
+                        const overlapTop = (b.y + BALL_RADIUS) - br.y;
+                        const overlapBottom = (br.y + br.h) - (b.y - BALL_RADIUS);
+                        const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+
+                        if (minOverlap === overlapLeft || minOverlap === overlapRight) {
+                            b.vx = -b.vx;
+                        } else {
+                            b.vy = -b.vy;
+                        }
+
+                        br.hp--;
+                        sound.brick(br.hp + 1);
+                        if (br.hp <= 0) {
+                            br.status = 0;
+                            score += 10 * level;
+                            if (score > highScore) {
+                                highScore = score;
+                                localStorage.setItem("brickman_high_score", String(highScore));
+                            }
+                            spawnParticles(br.x + br.w / 2, br.y + br.h / 2, br.color, 5);
+                            maybeSpawnPowerUp(br.x + br.w / 2, br.y + br.h / 2);
+                        } else {
+                            shakeTime = 0.04;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            b.trail.push({ x: b.x, y: b.y });
+            if (b.trail.length > 7) b.trail.shift();
+
+            if (b.y - BALL_RADIUS > viewHeight) {
+                balls.splice(i, 1);
+            }
+        }
+
+        for (let i = powerUps.length - 1; i >= 0; i--) {
+            const p = powerUps[i];
+            p.y += p.vy;
+            if (
+                p.y + p.size >= paddleY &&
+                p.y - p.size <= paddleY + PADDLE_HEIGHT &&
+                p.x >= paddleX && p.x <= paddleX + paddleWidth
+            ) {
+                applyMultiBallPowerUp();
+                powerUps.splice(i, 1);
+            } else if (p.y > viewHeight + 20) {
+                powerUps.splice(i, 1);
+            }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const pt = particles[i];
+            pt.x += pt.vx;
+            pt.y += pt.vy;
+            pt.life -= 0.04;
+            if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        if (balls.length === 0) {
+            lives--;
+            autoBallElapsed = 0;
+            sound.lose();
+            if (lives <= 0) {
+                gameState = "gameover";
+                if (autoLaunchTimer) clearTimeout(autoLaunchTimer);
+                applyLanguage();
+                updateUI();
+                gameOverScreen.classList.remove("hidden");
+                return;
+            }
+            balls = [createBall(true)];
+            scheduleAutoLaunch(450);
+        }
+
+        const remaining = bricks.reduce((acc, br) => acc + br.status, 0);
+        if (remaining === 0) {
+            level++;
+            initLevel();
+        } else {
+            updateUI();
+        }
+    }
+
+    // --- 渲染 ---
+    function draw() {
+        const t = I18N[lang];
+        ctx.save();
+        if (shakeTime > 0) {
+            const mag = 3;
+            ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        ctx.clearRect(0, 0, viewWidth, viewHeight);
+
+        for (let i = 0; i < bricks.length; i++) {
+            const br = bricks[i];
+            if (br.status === 0) continue;
+
+            ctx.fillStyle = br.color;
+            ctx.fillRect(br.x, br.y, br.w, br.h);
+
+            ctx.fillStyle = "rgba(255,255,255,0.22)";
+            if (br.pattern === 0) {
+                ctx.fillRect(br.x, br.y, br.w, 2);
+            } else if (br.pattern === 1) {
+                ctx.fillRect(br.x + br.w * 0.35, br.y + 2, br.w * 0.3, Math.max(2, br.h - 4));
+            } else if (br.pattern === 2) {
+                ctx.beginPath();
+                ctx.arc(br.x + br.w / 2, br.y + br.h / 2, Math.min(br.w, br.h) * 0.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            if (br.hp > 1) {
+                ctx.strokeStyle = "rgba(255,255,255,0.85)";
+                ctx.lineWidth = 1;
+                ctx.strokeRect(br.x + 0.5, br.y + 0.5, br.w - 1, br.h - 1);
+            }
+        }
+
+        for (const p of powerUps) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fillStyle = "#facc15";
+            ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(t.puMulti, p.x, p.y + 0.5);
+        }
+
+        for (const pt of particles) {
+            ctx.globalAlpha = Math.max(0, pt.life);
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        }
+        ctx.globalAlpha = 1;
+
+        const paddleY = viewHeight - PADDLE_MARGIN_BOTTOM - PADDLE_HEIGHT;
+        const grad = ctx.createLinearGradient(0, paddleY, viewWidth, paddleY);
+        grad.addColorStop(0, "#60a5fa");
+        grad.addColorStop(0.5, "#e0f2fe");
+        grad.addColorStop(1, "#818cf8");
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, paddleY, viewWidth, PADDLE_HEIGHT);
+
+        for (const b of balls) {
+            for (let tIdx = 0; tIdx < b.trail.length; tIdx++) {
+                const pos = b.trail[tIdx];
+                const alpha = ((tIdx + 1) / b.trail.length) * 0.25;
+                ctx.fillStyle = `rgba(125, 211, 252, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, BALL_RADIUS * 0.85, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.shadowColor = "#38bdf8";
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, BALL_RADIUS, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        ctx.restore();
+    }
+
+    function loop() {
+        update();
+        draw();
+        animationId = requestAnimationFrame(loop);
+    }
+
+    function updateUI() {
+        scoreTextEl.textContent = score;
+        highScoreTextEl.textContent = highScore;
+        levelTextEl.textContent = level;
+        shapeNameTextEl.textContent = currentShapeName || "-";
+        bricksLeftTextEl.textContent = bricks.reduce((acc, br) => acc + br.status, 0);
+        ballCountTextEl.textContent = balls.length;
+
+        if (ballTimerTextEl) {
+            const remain = Math.max(0, Math.ceil(AUTO_BALL_INTERVAL - autoBallElapsed));
+            ballTimerTextEl.textContent = balls.length >= MAX_AUTO_BALLS ? "MAX" : `${remain}s`;
+        }
+
+        livesContainerEl.innerHTML = "";
+        for (let i = 0; i < 3; i++) {
+            const dot = document.createElement("span");
+            dot.className = "life-dot" + (i >= lives ? " empty" : "");
+            livesContainerEl.appendChild(dot);
+        }
+    }
+
+    // --- 事件绑定 ---
+    canvas.addEventListener("mousedown", () => {
+        if (gameState === "playing") launchAttachedBalls();
+    });
+
+    canvas.addEventListener("touchstart", () => {
+        if (gameState === "playing") launchAttachedBalls();
+    }, { passive: true });
+
+    window.addEventListener("keydown", e => {
+        if (e.code === "Space" && gameState === "playing") launchAttachedBalls();
+        if (e.key === "p" || e.key === "P" || e.key === "Escape") togglePause();
+    });
+
+    startBtn.addEventListener("click", startGame);
+    restartBtn.addEventListener("click", startGame);
+    resumeBtn.addEventListener("click", togglePause);
+    pauseBtn.addEventListener("click", togglePause);
+
+    langBtn.addEventListener("click", () => {
+        lang = lang === "zh" ? "en" : "zh";
+        localStorage.setItem("brickman_lang", lang);
+        applyLanguage();
+    });
+
+    muteBtn.addEventListener("click", () => {
+        muted = !muted;
+        muteBtn.textContent = muted ? I18N[lang].soundOff : I18N[lang].soundOn;
+    });
+
+    fullscreenBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+            document.exitFullscreen().catch(() => {});
+        }
+    });
+
+    // 初始化
+    applyLanguage();
+    resizeCanvas();
+    updateUI();
+    draw();
+})();
+</script>
+</body>
+</html>
