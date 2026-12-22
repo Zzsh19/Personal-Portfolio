@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Electronic Air-Ball Roulette</title>
+  <title>ZSH Gaming - Russian Roulette</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 -->
@@ -181,21 +181,21 @@
     <!-- 左侧：标题与余额信息 -->
     <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-3 sm:gap-5 pointer-events-auto">
       <div class="hidden sm:flex flex-col leading-tight">
-        <span class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">Air-Ball Roulette</span>
-        <span class="text-sm font-extrabold text-white">3D Electronic Wheel</span>
+        <span class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">ZSH Gaming</span>
+        <span class="text-sm font-extrabold text-white">Russian Roulette</span>
       </div>
       <div class="h-7 w-px bg-white/15 hidden sm:block"></div>
       <div class="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm">
         <div>
-          <div class="text-[10px] text-slate-400">Balance</div>
+          <div class="text-[10px] text-slate-400" data-i18n="Balance">Balance</div>
           <div id="ui-balance" class="font-extrabold text-amber-300 tabular-nums">$10,000</div>
         </div>
         <div>
-          <div class="text-[10px] text-slate-400">Total Bet</div>
+          <div class="text-[10px] text-slate-400" data-i18n="Total Bet">Total Bet</div>
           <div id="ui-total-bet" class="font-bold text-white tabular-nums">$0</div>
         </div>
         <div class="hidden xs:block">
-          <div class="text-[10px] text-slate-400">Last Win</div>
+          <div class="text-[10px] text-slate-400" data-i18n="Last Win">Last Win</div>
           <div id="ui-last-win" class="font-bold text-emerald-400 tabular-nums">$0</div>
         </div>
       </div>
@@ -204,17 +204,17 @@
     <!-- Center: Countdown and phase indicator -->
     <div class="glass-panel rounded-2xl px-4 py-1.5 flex items-center gap-3 pointer-events-auto">
       <div class="flex flex-col items-center min-w-[125px]">
-        <span id="ui-phase-label" class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase">Place Your Bets</span>
+        <span id="ui-phase-label" class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase" data-i18n="Place Your Bets">Place Your Bets</span>
         <div class="flex items-baseline gap-1.5">
           <span id="ui-countdown" class="text-2xl sm:text-3xl font-black text-white tabular-nums leading-none">25</span>
           <span id="ui-countdown-unit" class="text-[11px] text-slate-400">s</span>
         </div>
       </div>
       <div class="flex flex-col gap-1">
-        <button id="btn-spin-now" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-bold text-[11px] shadow transition active:scale-95">
+        <button id="btn-spin-now" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-bold text-[11px] shadow transition active:scale-95" data-i18n="Spin Now">
           Spin Now
         </button>
-        <button id="btn-toggle-auto" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-medium text-[10px] border border-white/15 transition">
+        <button id="btn-toggle-auto" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-medium text-[10px] border border-white/15 transition" data-i18n="Pause Auto">
           Pause Auto
         </button>
       </div>
@@ -234,6 +234,7 @@
           <div id="bar-green" class="bg-emerald-500 transition-all duration-500" style="width: 3%"></div>
         </div>
       </div>
+      <button id="btn-lang" class="h-8 px-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 border border-white/10 transition text-xs font-bold">EN</button>
       <button id="btn-mute" title="Toggle Sound" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 border border-white/10 transition">
         <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
@@ -253,17 +254,24 @@
   <!-- History Bar -->
   <div class="fixed top-[68px] sm:top-[72px] left-2 sm:left-3 z-20 pointer-events-auto max-w-[92vw] sm:max-w-[440px]">
     <div class="glass-dark rounded-full px-2.5 py-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-      <span class="text-[10px] text-amber-400 font-bold shrink-0 pr-1 border-r border-white/15">History</span>
+      <span class="text-[10px] text-amber-400 font-bold shrink-0 pr-1 border-r border-white/15" data-i18n="History">History</span>
       <div id="ui-history" class="flex items-center gap-1.5">
-        <span class="text-[10px] text-slate-500">Waiting for spin...</span>
+        <span class="text-[10px] text-slate-500" data-i18n="Waiting for spin...">Waiting for spin...</span>
       </div>
     </div>
+  </div>
+
+  <!-- Session ID -->
+  <div class="fixed top-[104px] sm:top-[110px] left-2 sm:left-3 z-20 glass-dark rounded-full px-2.5 py-1 text-[10px] text-slate-300">
+    <span data-i18n="Session">Session</span>
+    <span id="ui-session" class="font-mono text-amber-300">…</span>
+    <span id="ui-session-note" class="text-slate-400"></span>
   </div>
 
   <!-- Winning Result Banner -->
   <div id="win-banner" class="fixed top-[36%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none hidden">
     <div class="glass-panel rounded-3xl px-7 py-4 border-2 border-amber-400/80 shadow-[0_0_50px_rgba(250,204,21,0.45)] flex flex-col items-center">
-      <div class="text-xs font-bold tracking-widest text-amber-300 uppercase mb-1">Winning Number</div>
+      <div class="text-xs font-bold tracking-widest text-amber-300 uppercase mb-1" data-i18n="Winning Number">Winning Number</div>
       <div class="flex items-center gap-3">
         <div id="banner-num" class="w-14 h-14 rounded-full flex items-center justify-center text-2xl font-black text-white border-2 border-amber-200 shadow-lg bg-emerald-600">0</div>
         <div class="flex flex-col">
@@ -283,8 +291,8 @@
   <div id="betting-dock" class="fixed bottom-0 left-0 right-0 z-20 p-2 sm:p-3 transition-transform duration-300 ease-out">
     <div class="max-w-5xl mx-auto glass-panel rounded-2xl p-2 sm:p-3 flex flex-col gap-2">
       <div class="flex items-center justify-between px-1">
-        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Betting Table</span>
-        <button id="btn-hide-table" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-amber-300 border border-white/10 transition">
+        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold" data-i18n="Betting Table">Betting Table</span>
+        <button id="btn-hide-table" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-amber-300 border border-white/10 transition" data-i18n="Hide Table">
           Hide Table
         </button>
       </div>
@@ -303,26 +311,26 @@
             </div>
             <!-- 3 columns (2 to 1) -->
             <div class="w-12 sm:w-14 flex flex-col gap-1">
-              <div data-bet="col:3" class="bet-cell flex-1 rounded-r-md bg-slate-800/90 border border-amber-500/30 flex items-center justify-center text-[10px] sm:text-xs font-bold text-amber-200">2 to 1</div>
-              <div data-bet="col:2" class="bet-cell flex-1 rounded-r-md bg-slate-800/90 border border-amber-500/30 flex items-center justify-center text-[10px] sm:text-xs font-bold text-amber-200">2 to 1</div>
-              <div data-bet="col:1" class="bet-cell flex-1 rounded-r-md bg-slate-800/90 border border-amber-500/30 flex items-center justify-center text-[10px] sm:text-xs font-bold text-amber-200">2 to 1</div>
+              <div data-bet="col:3" class="bet-cell flex-1 rounded-r-md bg-slate-800/90 border border-amber-500/30 flex items-center justify-center text-[10px] sm:text-xs font-bold text-amber-200" data-i18n="2 to 1">2 to 1</div>
+              <div data-bet="col:2" class="bet-cell flex-1 rounded-r-md bg-slate-800/90 border border-amber-500/30 flex items-center justify-center text-[10px] sm:text-xs font-bold text-amber-200" data-i18n="2 to 1">2 to 1</div>
+              <div data-bet="col:1" class="bet-cell flex-1 rounded-r-md bg-slate-800/90 border border-amber-500/30 flex items-center justify-center text-[10px] sm:text-xs font-bold text-amber-200" data-i18n="2 to 1">2 to 1</div>
             </div>
           </div>
 
           <!-- Outside row 1: Dozens -->
           <div class="flex gap-1 pl-11 sm:pl-[52px] pr-[52px] sm:pr-[60px]">
-            <div data-bet="dozen:1" class="bet-cell flex-1 h-7 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100">1st 12</div>
-            <div data-bet="dozen:2" class="bet-cell flex-1 h-7 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100">2nd 12</div>
-            <div data-bet="dozen:3" class="bet-cell flex-1 h-7 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100">3rd 12</div>
+            <div data-bet="dozen:1" class="bet-cell flex-1 h-7 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100" data-i18n="1st 12">1st 12</div>
+            <div data-bet="dozen:2" class="bet-cell flex-1 h-7 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100" data-i18n="2nd 12">2nd 12</div>
+            <div data-bet="dozen:3" class="bet-cell flex-1 h-7 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100" data-i18n="3rd 12">3rd 12</div>
           </div>
 
           <!-- Outside row 2: 1-18, Even, Red, Black, Odd, 19-36 -->
           <div class="flex gap-1 pl-11 sm:pl-[52px] pr-[52px] sm:pr-[60px]">
             <div data-bet="range:low" class="bet-cell flex-1 h-8 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100">1-18</div>
-            <div data-bet="parity:even" class="bet-cell flex-1 h-8 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100">Even</div>
-            <div data-bet="color:red" class="bet-cell flex-1 h-8 rounded bg-red-700 border border-red-400/50 flex items-center justify-center text-[11px] font-black text-white">Red</div>
-            <div data-bet="color:black" class="bet-cell flex-1 h-8 rounded bg-zinc-900 border border-slate-500/60 flex items-center justify-center text-[11px] font-black text-white">Black</div>
-            <div data-bet="parity:odd" class="bet-cell flex-1 h-8 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100">Odd</div>
+            <div data-bet="parity:even" class="bet-cell flex-1 h-8 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100" data-i18n="Even">Even</div>
+            <div data-bet="color:red" class="bet-cell flex-1 h-8 rounded bg-red-700 border border-red-400/50 flex items-center justify-center text-[11px] font-black text-white" data-i18n="Red">Red</div>
+            <div data-bet="color:black" class="bet-cell flex-1 h-8 rounded bg-zinc-900 border border-slate-500/60 flex items-center justify-center text-[11px] font-black text-white" data-i18n="Black">Black</div>
+            <div data-bet="parity:odd" class="bet-cell flex-1 h-8 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100" data-i18n="Odd">Odd</div>
             <div data-bet="range:high" class="bet-cell flex-1 h-8 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100">19-36</div>
           </div>
         </div>
@@ -331,27 +339,29 @@
       <!-- Chip Selector and Quick Actions -->
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
         <!-- Chip Denominations -->
-        <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           <button class="chip-btn active bg-blue-600 text-white" data-value="1">$1</button>
           <button class="chip-btn bg-emerald-600 text-white" data-value="5">$5</button>
           <button class="chip-btn bg-red-600 text-white" data-value="10">$10</button>
           <button class="chip-btn bg-purple-600 text-white" data-value="25">$25</button>
           <button class="chip-btn bg-amber-500 text-slate-950" data-value="100">$100</button>
+          <button class="chip-btn bg-pink-600 text-white" data-value="500">$500</button>
+          <button class="chip-btn bg-slate-950 text-amber-300" data-value="1000">$1000</button>
         </div>
 
         <!-- Quick Actions -->
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <button id="btn-undo" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 border border-white/10 transition active:scale-95">Undo</button>
-          <button id="btn-clear" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-red-500/30 text-xs font-bold text-slate-200 border border-white/10 transition active:scale-95">Clear</button>
-          <button id="btn-rebet" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-xs font-bold text-amber-300 border border-amber-400/40 transition active:scale-95">Rebet</button>
-          <button id="btn-double" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-xs font-bold text-emerald-300 border border-emerald-400/40 transition active:scale-95">Double</button>
+          <button id="btn-undo" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 border border-white/10 transition active:scale-95" data-i18n="Undo">Undo</button>
+          <button id="btn-clear" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-red-500/30 text-xs font-bold text-slate-200 border border-white/10 transition active:scale-95" data-i18n="Clear">Clear</button>
+          <button id="btn-rebet" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-xs font-bold text-amber-300 border border-amber-400/40 transition active:scale-95" data-i18n="Rebet">Rebet</button>
+          <button id="btn-double" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-xs font-bold text-emerald-300 border border-emerald-400/40 transition active:scale-95" data-i18n="Double">Double</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Floating Show Table Button when hidden -->
-  <button id="btn-show-table" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 hidden px-5 py-2.5 rounded-full glass-panel border border-amber-400/60 text-xs font-extrabold text-amber-300 shadow-[0_8px_24px_rgba(0,0,0,0.65)] hover:bg-slate-900/90 transition active:scale-95">
+  <button id="btn-show-table" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 hidden px-5 py-2.5 rounded-full glass-panel border border-amber-400/60 text-xs font-extrabold text-amber-300 shadow-[0_8px_24px_rgba(0,0,0,0.65)] hover:bg-slate-900/90 transition active:scale-95" data-i18n="Show Betting Table">
     Show Betting Table
   </button>
 
@@ -368,6 +378,56 @@
     ]);
     const NUM_POCKETS = 37;
     const POCKET_ANGLE = (Math.PI * 2) / NUM_POCKETS;
+
+    /* 中英文切换 */
+    const ZH = {"Session": "会话", "(no IP, time only)": "（未取到 IP，仅按时间计算）", "Balance": "余额", "Total Bet": "总下注", "Last Win": "上局赢得", "Place Your Bets": "请下注", "No More Bets": "停止下注", "Payouts": "派彩中", "Spinning": "开转中", "s": "秒", "Spin Now": "立即开转", "Pause Auto": "暂停自动", "Resume Auto": "恢复自动", "History": "开奖记录", "Waiting for spin...": "等待开奖…", "Winning Number": "中奖号码", "Green": "绿", "Red": "红", "Black": "黑", "Zero": "零", "Even": "双", "Odd": "单", "No Win": "未中奖", "No Bet Placed": "本局未下注", "Betting Table": "下注台", "Hide Table": "收起下注台", "Show Betting Table": "显示下注台", "2 to 1": "2赔1", "1st 12": "第一组 1-12", "2nd 12": "第二组 13-24", "3rd 12": "第三组 25-36", "Undo": "撤销", "Clear": "清空", "Rebet": "重复下注", "Double": "加倍", "No more bets — please wait for the next round": "已停止下注，请等待下一局", "Insufficient balance": "余额不足", "No previous bet to repeat": "没有可重复的上局下注", "Insufficient balance to rebet": "余额不足，无法重复下注", "Insufficient balance to double": "余额不足，无法加倍", "Toggle Sound": "开关声音", "Show/Hide Betting Table": "显示/隐藏下注台", "3D Electronic Air-Ball Roulette": "3D 电子气动轮盘"};
+    let lang = 'zh';
+    try { lang = localStorage.getItem('roulette-lang') || 'zh'; } catch (e) {}
+    function t(text) {
+      return lang === 'zh' ? text.split(' · ').map((p) => ZH[p] || p).join(' · ') : text;
+    }
+    function setText(el, key) {
+      el.dataset.i18n = key;
+      el.textContent = t(key);
+    }
+    function applyLang() {
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.title = 'ZSH Gaming - Russian Roulette';
+      document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+      document.getElementById('btn-mute').title = t('Toggle Sound');
+      document.getElementById('btn-toggle-table').title = t('Show/Hide Betting Table');
+      document.getElementById('btn-lang').textContent = lang === 'zh' ? 'EN' : '中文';
+      updateUI();
+    }
+
+    /* 每次打开页面：用打开时间 + 公网 IP 计算新的会话编号 */
+    let currentSession = null; // { id, openedAt, ip }
+    async function createSession() {
+      const openedAt = new Date().toISOString();
+      let ip = '';
+      const abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), 4000);
+      try {
+        const res = await fetch('https://api.ipify.org?format=json', { signal: abort.signal, cache: 'no-store' });
+        if (res.ok) ip = (await res.json()).ip || '';
+      } catch (e) {}
+      clearTimeout(timer);
+
+      const source = `${openedAt}|${ip}`;
+      let id;
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
+        id = Array.from(new Uint8Array(buf).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+      } else {
+        // 非安全上下文（普通 http）没有 crypto.subtle，改用 FNV-1a
+        let h = 0xcbf29ce484222325n;
+        for (const c of source) h = BigInt.asUintN(64, (h ^ BigInt(c.charCodeAt(0))) * 0x100000001b3n);
+        id = h.toString(16).padStart(16, '0');
+      }
+      currentSession = { id, openedAt, ip };
+      document.getElementById('ui-session').textContent = id;
+      if (!ip) setText(document.getElementById('ui-session-note'), '(no IP, time only)');
+    }
 
     function getNumberColor(num) {
       if (num === 0) return 'green';
@@ -623,6 +683,10 @@
     let targetNumber = 0;
     let targetPocketIndex = 0;
     let lastClackBucket = -1;
+    let drop = null; // 下落阶段起点（轮盘局部坐标）
+    // 隔板顶面 y=0.48，球半径 0.19：球心低于 0.67 时只能待在格子内部
+    const BALL_REST_Y = 0.515; // 盘面 0.325 + 球半径
+    const BALL_CLEAR_Y = 0.72; // 越过隔板的最低球心高度
 
     function initThree() {
       const container = document.getElementById('canvas-container');
@@ -876,9 +940,10 @@
       ballTotalDuration = 6.0;
       ballRadius = 5.35;
       ballHeight = 0.88;
-      ballAngularVel = -11.5; // 气泵逆向高速吹出
+      ballAngularVel = 11.5; // 与转盘旋转方向相反
       ballAngle = Math.random() * Math.PI * 2;
       lastClackBucket = -1;
+      drop = null;
       ballMesh.visible = true;
       highlightRing.visible = false;
       sound.playBallClack(1.2);
@@ -891,51 +956,56 @@
       // 转盘底座始终保持匀速缓慢旋转
       wheelGroup.rotation.y += wheelSpeed * dt;
 
-      // 小球气动旋转、螺旋下落、碰撞弹跳并精准落入目标格
+      wheelGroup.updateMatrixWorld();
+
+      // 外轨旋转 → 在隔板上方弹跳 → 对准目标格后垂直落袋（不会横穿隔板）
+      const targetLocalAngle = targetPocketIndex * POCKET_ANGLE;
+      const pocketRadius = 3.1;
       if (ballState === 'spinning') {
         ballSpinTime += dt;
         const t = Math.min(1, ballSpinTime / ballTotalDuration);
 
-        // 使用 wheelGroup.localToWorld 精确获取目标格中心在世界坐标系下的位置
-        const targetLocalAngle = targetPocketIndex * POCKET_ANGLE;
-        const pocketRadius = 3.1;
-        const pocketLocalPos = new THREE.Vector3(
-          Math.cos(targetLocalAngle) * pocketRadius,
-          0.44,
-          Math.sin(targetLocalAngle) * pocketRadius
-        );
-        const pocketWorldPos = pocketLocalPos.clone();
-        wheelGroup.localToWorld(pocketWorldPos);
-        const worldTargetAngle = Math.atan2(pocketWorldPos.z, pocketWorldPos.x);
-
         if (t < 0.58) {
-          // 高速外轨旋转期
-          ballAngularVel = -11.5 + (t / 0.58) * 7.2;
+          const p = t / 0.58;
+          ballAngularVel = 11.5 - p * 7.2;
           ballAngle += ballAngularVel * dt;
-          ballRadius = 5.35 - Math.pow(t / 0.58, 2.2) * 0.48;
-          ballHeight = 0.82 - (t / 0.58) * 0.16;
+          ballRadius = 5.35 - Math.pow(p, 2.2) * 0.48;
+          ballHeight = 0.98 - p * 0.13; // 贴着外轨表面，越过菱形挡板
+          ballMesh.position.set(Math.cos(ballAngle) * ballRadius, ballHeight, Math.sin(ballAngle) * ballRadius);
         } else {
-          // 螺旋下落 + 挡板轻微弹跳 + 精确吸附对齐目标格中心
-          const dropT = (t - 0.58) / 0.42;
-          const easeOut = 1 - Math.pow(1 - dropT, 3);
-
-          let diff = (worldTargetAngle - ballAngle) % (Math.PI * 2);
-          if (diff > Math.PI) diff -= Math.PI * 2;
-          if (diff < -Math.PI) diff += Math.PI * 2;
-          ballAngle += diff * Math.min(1, dt * (4.0 + dropT * 12.0));
-
-          const bounce = dropT < 0.72 ? Math.abs(Math.sin(dropT * Math.PI * 5.5)) * (1 - dropT) * 0.24 : 0;
-          ballRadius = 4.87 - easeOut * (4.87 - pocketRadius) + bounce * 0.35;
-          ballHeight = 0.66 - easeOut * 0.22 + bounce;
-
-          const bucket = Math.floor(dropT * 10);
-          if (bucket !== lastClackBucket && dropT < 0.85) {
-            lastClackBucket = bucket;
-            sound.playBallClack(1 - dropT * 0.5);
+          // 在轮盘局部坐标中计算（世界角 = 局部角 - 轮盘转角），隔板在此坐标系里静止
+          if (!drop) {
+            const full = Math.PI * 2;
+            let delta = (((targetLocalAngle - ballAngle - wheelGroup.rotation.y) % full) + full) % full;
+            if (delta < 2.6) delta += full;
+            drop = { delta };
           }
+          const u = (t - 0.58) / 0.42;
+          let angle = targetLocalAngle;
+          let bucket;
+          if (u < 0.75) {
+            const s = u / 0.75;
+            const left = (1 - s) * (1 - s);
+            angle -= drop.delta * left;
+            ballRadius = pocketRadius + (4.87 - pocketRadius) * left;
+            ballHeight = BALL_CLEAR_Y + 0.13 * (1 - s) + Math.abs(Math.sin(s * Math.PI * 5)) * (1 - s) * 0.25;
+            bucket = Math.floor(s * 5);
+          } else {
+            const v = (u - 0.75) / 0.25;
+            const fade = (1 - v) * (1 - v);
+            angle += Math.sin(v * Math.PI * 6) * fade * 0.015; // 格内轻微晃动
+            ballRadius = pocketRadius;
+            ballHeight = BALL_REST_Y + (BALL_CLEAR_Y - BALL_REST_Y) * fade * Math.abs(Math.cos(v * Math.PI * 2.5));
+            bucket = 5 + Math.floor(v * 2.5 + 0.5);
+          }
+          if (bucket !== lastClackBucket) {
+            lastClackBucket = bucket;
+            sound.playBallClack(1 - u * 0.5);
+          }
+          ballMesh.position.set(Math.cos(angle) * ballRadius, ballHeight, Math.sin(angle) * ballRadius);
+          wheelGroup.localToWorld(ballMesh.position);
+          ballAngle = Math.atan2(ballMesh.position.z, ballMesh.position.x);
         }
-
-        ballMesh.position.set(Math.cos(ballAngle) * ballRadius, ballHeight, Math.sin(ballAngle) * ballRadius);
 
         if (t >= 1) {
           ballState = 'settled';
@@ -949,16 +1019,12 @@
           onBallSettled(targetNumber);
         }
       } else if (ballState === 'settled') {
-        // 落袋后直接基于 wheelGroup.localToWorld 同步跟随目标数字格正中央
-        const targetLocalAngle = targetPocketIndex * POCKET_ANGLE;
-        const pocketRadius = 3.1;
-        const settledWorldPos = new THREE.Vector3(
+        ballMesh.position.set(
           Math.cos(targetLocalAngle) * pocketRadius,
-          0.44,
+          BALL_REST_Y,
           Math.sin(targetLocalAngle) * pocketRadius
         );
-        wheelGroup.localToWorld(settledWorldPos);
-        ballMesh.position.copy(settledWorldPos);
+        wheelGroup.localToWorld(ballMesh.position);
       }
 
       // 镜头平滑聚焦动画（开奖期轻微推进）
@@ -1060,6 +1126,11 @@
 
       // 历史开奖记录与红黑绿统计
       const histContainer = document.getElementById('ui-history');
+      if (historyNumbers.length === 0) {
+        document.getElementById('stat-red').textContent = `${t('Red')} 0%`;
+        document.getElementById('stat-black').textContent = `${lang === 'zh' ? '黑' : 'Blk'} 0%`;
+        document.getElementById('stat-green').textContent = `${lang === 'zh' ? '绿' : 'Grn'} 0%`;
+      }
       if (historyNumbers.length > 0) {
         histContainer.innerHTML = '';
         historyNumbers.slice(0, 18).forEach((n, idx) => {
@@ -1079,9 +1150,9 @@
         const rPct = Math.round((rCnt / total) * 100);
         const bPct = Math.round((bCnt / total) * 100);
         const gPct = Math.max(0, 100 - rPct - bPct);
-        document.getElementById('stat-red').textContent = `Red ${rPct}%`;
-        document.getElementById('stat-black').textContent = `Blk ${bPct}%`;
-        document.getElementById('stat-green').textContent = `Grn ${gPct}%`;
+        document.getElementById('stat-red').textContent = `${t('Red')} ${rPct}%`;
+        document.getElementById('stat-black').textContent = `${lang === 'zh' ? '黑' : 'Blk'} ${bPct}%`;
+        document.getElementById('stat-green').textContent = `${lang === 'zh' ? '绿' : 'Grn'} ${gPct}%`;
         document.getElementById('bar-red').style.width = `${rPct}%`;
         document.getElementById('bar-black').style.width = `${bPct}%`;
         document.getElementById('bar-green').style.width = `${gPct}%`;
@@ -1090,11 +1161,11 @@
 
     function placeBet(betKey) {
       if (phase !== 'betting') {
-        showToast('No more bets — please wait for the next round');
+        showToast(t('No more bets — please wait for the next round'));
         return;
       }
       if (balance < selectedChip) {
-        showToast('Insufficient balance');
+        showToast(t('Insufficient balance'));
         return;
       }
       balance -= selectedChip;
@@ -1143,9 +1214,10 @@
 
       const cdEl = document.getElementById('ui-countdown');
       cdEl.classList.remove('countdown-urgent');
+      delete cdEl.dataset.i18n;
       cdEl.textContent = String(countdown);
-      document.getElementById('ui-countdown-unit').textContent = 's';
-      document.getElementById('ui-phase-label').textContent = 'Place Your Bets';
+      setText(document.getElementById('ui-countdown-unit'), 's');
+      setText(document.getElementById('ui-phase-label'), 'Place Your Bets');
       document.getElementById('ui-phase-label').className = 'text-[10px] font-bold tracking-wider text-emerald-400 uppercase';
 
       updateUI();
@@ -1158,9 +1230,11 @@
 
       const cdEl = document.getElementById('ui-countdown');
       cdEl.classList.remove('countdown-urgent');
-      cdEl.textContent = 'Spinning';
-      document.getElementById('ui-countdown-unit').textContent = '';
-      document.getElementById('ui-phase-label').textContent = 'No More Bets';
+      setText(cdEl, 'Spinning');
+      const unitEl = document.getElementById('ui-countdown-unit');
+      delete unitEl.dataset.i18n;
+      unitEl.textContent = '';
+      setText(document.getElementById('ui-phase-label'), 'No More Bets');
       document.getElementById('ui-phase-label').className = 'text-[10px] font-bold tracking-wider text-amber-400 uppercase';
 
       sound.playNoMoreBets();
@@ -1200,14 +1274,15 @@
         color === 'green' ? 'bg-emerald-600' : color === 'red' ? 'bg-red-600' : 'bg-zinc-900'
       }`;
       const parityStr = num === 0 ? 'Zero' : num % 2 === 0 ? 'Even' : 'Odd';
-      document.getElementById('banner-desc').textContent = `${getColorLabel(color)} · ${parityStr}`;
+      setText(document.getElementById('banner-desc'), `${getColorLabel(color)} · ${parityStr}`);
       const pEl = document.getElementById('banner-payout');
       if (totalReturn > 0) {
+        delete pEl.dataset.i18n;
         pEl.textContent = '+$' + totalReturn.toLocaleString();
         pEl.className = 'text-xl font-black text-amber-300';
         sound.playWin();
       } else {
-        pEl.textContent = totalBet > 0 ? 'No Win' : 'No Bet Placed';
+        setText(pEl, totalBet > 0 ? 'No Win' : 'No Bet Placed');
         pEl.className = 'text-base font-bold text-slate-300';
       }
 
@@ -1215,7 +1290,7 @@
       void banner.offsetWidth;
       banner.classList.add('win-banner-anim');
 
-      document.getElementById('ui-phase-label').textContent = 'Payouts';
+      setText(document.getElementById('ui-phase-label'), 'Payouts');
       document.getElementById('ui-phase-label').className = 'text-[10px] font-bold tracking-wider text-sky-400 uppercase';
       updateUI();
 
@@ -1269,6 +1344,12 @@
         });
       });
 
+      document.getElementById('btn-lang').addEventListener('click', () => {
+        lang = lang === 'zh' ? 'en' : 'zh';
+        try { localStorage.setItem('roulette-lang', lang); } catch (e) {}
+        applyLang();
+      });
+
       // 撤销
       document.getElementById('btn-undo').addEventListener('click', () => {
         if (phase !== 'betting' || betHistoryStack.length === 0) return;
@@ -1297,12 +1378,12 @@
         if (phase !== 'betting') return;
         const keys = Object.keys(lastRoundBets);
         if (keys.length === 0) {
-          showToast('No previous bet to repeat');
+          showToast(t('No previous bet to repeat'));
           return;
         }
         const need = Object.values(lastRoundBets).reduce((s, v) => s + v, 0);
         if (balance < need) {
-          showToast('Insufficient balance to rebet');
+          showToast(t('Insufficient balance to rebet'));
           return;
         }
         balance -= need;
@@ -1320,7 +1401,7 @@
         const total = getTotalBet();
         if (total === 0) return;
         if (balance < total) {
-          showToast('Insufficient balance to double');
+          showToast(t('Insufficient balance to double'));
           return;
         }
         balance -= total;
@@ -1341,7 +1422,7 @@
       // Pause/Resume auto play
       document.getElementById('btn-toggle-auto').addEventListener('click', (e) => {
         autoPlay = !autoPlay;
-        e.currentTarget.textContent = autoPlay ? 'Pause Auto' : 'Resume Auto';
+        setText(e.currentTarget, autoPlay ? 'Pause Auto' : 'Resume Auto');
         e.currentTarget.classList.toggle('text-amber-300', !autoPlay);
         if (autoPlay && phase === 'result') {
           startBettingRound();
@@ -1377,7 +1458,9 @@
       buildNumberGrid();
       bindControls();
       startBettingRound();
+      applyLang();
       startCountdownLoop();
+      createSession();
     });
   </script>
 </body>
