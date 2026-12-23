@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -189,7 +189,7 @@
         <div class="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm">
           <div>
             <div class="text-[10px] text-slate-400" data-i18n="Balance">Balance</div>
-            <div id="ui-balance" class="font-extrabold text-amber-300 tabular-nums">$10,000</div>
+            <div id="ui-balance" class="font-extrabold text-amber-300 tabular-nums">$100</div>
           </div>
           <div>
             <div class="text-[10px] text-slate-400" data-i18n="Total Bet">Total Bet</div>
@@ -209,22 +209,32 @@
       </div>
     </div>
 
-    <!-- Center: Countdown and phase indicator -->
-    <div class="glass-panel rounded-2xl px-4 py-1.5 flex items-center gap-3 pointer-events-auto">
-      <div class="flex flex-col items-center min-w-[125px]">
-        <span id="ui-phase-label" class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase" data-i18n="Place Your Bets">Place Your Bets</span>
-        <div class="flex items-baseline gap-1.5">
-          <span id="ui-countdown" class="text-2xl sm:text-3xl font-black text-white tabular-nums leading-none">25</span>
-          <span id="ui-countdown-unit" class="text-[11px] text-slate-400">s</span>
+    <!-- Center: Countdown, phase indicator, and history bar -->
+    <div class="glass-panel rounded-2xl px-4 py-1.5 flex flex-col gap-1.5 pointer-events-auto max-w-[95vw] sm:max-w-[440px]">
+      <div class="flex items-center justify-center gap-3">
+        <div class="flex flex-col items-center min-w-[125px]">
+          <span id="ui-phase-label" class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase" data-i18n="Place Your Bets">Place Your Bets</span>
+          <div class="flex items-baseline gap-1.5">
+            <span id="ui-countdown" class="text-2xl sm:text-3xl font-black text-white tabular-nums leading-none">25</span>
+            <span id="ui-countdown-unit" class="text-[11px] text-slate-400">s</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <button id="btn-spin-now" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-bold text-[11px] shadow transition active:scale-95" data-i18n="Spin Now">
+            Spin Now
+          </button>
+          <button id="btn-toggle-auto" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-medium text-[10px] border border-white/15 transition" data-i18n="Pause Auto">
+            Pause Auto
+          </button>
         </div>
       </div>
-      <div class="flex flex-col gap-1">
-        <button id="btn-spin-now" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-bold text-[11px] shadow transition active:scale-95" data-i18n="Spin Now">
-          Spin Now
-        </button>
-        <button id="btn-toggle-auto" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-medium text-[10px] border border-white/15 transition" data-i18n="Pause Auto">
-          Pause Auto
-        </button>
+
+      <!-- History Bar inside bottom of countdown box -->
+      <div class="pt-1 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <span class="text-[10px] text-amber-400 font-bold shrink-0 pr-1 border-r border-white/15" data-i18n="History">History</span>
+        <div id="ui-history" class="flex items-center gap-1.5">
+          <span class="text-[10px] text-slate-500" data-i18n="Waiting for spin...">Waiting for spin...</span>
+        </div>
       </div>
     </div>
 
@@ -258,16 +268,6 @@
       </button>
     </div>
   </header>
-
-  <!-- History Bar -->
-  <div class="fixed top-[84px] sm:top-[90px] left-2 sm:left-3 z-20 pointer-events-auto max-w-[92vw] sm:max-w-[440px]">
-    <div class="glass-dark rounded-full px-2.5 py-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-      <span class="text-[10px] text-amber-400 font-bold shrink-0 pr-1 border-r border-white/15" data-i18n="History">History</span>
-      <div id="ui-history" class="flex items-center gap-1.5">
-        <span class="text-[10px] text-slate-500" data-i18n="Waiting for spin...">Waiting for spin...</span>
-      </div>
-    </div>
-  </div>
 
   <!-- Winning Result Banner -->
   <div id="win-banner" class="fixed top-[36%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none hidden">
@@ -368,6 +368,13 @@
 
   <script>
     /*************************************************************************
+     * 0. 后端 API 配置（替换为你的线上域名或保持 localhost:3000）
+     *************************************************************************/
+    const API_BASE = 'http://100.95.79.65:3000/api';
+    let lastServerResult = null;
+    let isSpinRequesting = false;
+
+    /*************************************************************************
      * 1. 基础数据与欧式单零轮盘配置
      *************************************************************************/
     const WHEEL_ORDER = [
@@ -381,7 +388,7 @@
     const POCKET_ANGLE = (Math.PI * 2) / NUM_POCKETS;
 
     /* 中英文切换 */
-    const ZH = {"Session": "会话", "(no IP, time only)": "（未取到 IP，仅按时间计算）", "Balance": "余额", "Total Bet": "总下注", "Last Win": "上局赢得", "Place Your Bets": "请下注", "No More Bets": "停止下注", "Payouts": "派彩中", "Spinning": "开转中", "s": "秒", "Spin Now": "立即开转", "Pause Auto": "暂停自动", "Resume Auto": "恢复自动", "History": "开奖记录", "Waiting for spin...": "等待开奖…", "Winning Number": "中奖号码", "Green": "绿", "Red": "红", "Black": "黑", "Zero": "零", "Even": "双", "Odd": "单", "No Win": "未中奖", "No Bet Placed": "本局未下注", "Betting Table": "下注台", "Hide Table": "收起下注台", "Show Betting Table": "显示下注台", "2 to 1": "2赔1", "1st 12": "第一组 1-12", "2nd 12": "第二组 13-24", "3rd 12": "第三组 25-36", "Undo": "撤销", "Clear": "清空", "Rebet": "重复下注", "Double": "加倍", "No more bets — please wait for the next round": "已停止下注，请等待下一局", "Insufficient balance": "余额不足", "No previous bet to repeat": "没有可重复的上局下注", "Insufficient balance to rebet": "余额不足，无法重复下注", "Insufficient balance to double": "余额不足，无法加倍", "Toggle Sound": "开关声音", "Show/Hide Betting Table": "显示/隐藏下注台", "3D Electronic Air-Ball Roulette": "3D 电子气动轮盘"};
+    const ZH = {"Session": "会话", "(no IP, using local ID)": "（未取到 IP，已使用本地固定 ID）", "Balance": "余额", "Total Bet": "总下注", "Last Win": "上局赢得", "Place Your Bets": "请下注", "No More Bets": "停止下注", "Payouts": "派彩中", "Spinning": "开转中", "s": "秒", "Spin Now": "立即开转", "Pause Auto": "暂停自动", "Resume Auto": "恢复自动", "History": "开奖记录", "Waiting for spin...": "等待开奖…", "Winning Number": "中奖号码", "Green": "绿", "Red": "红", "Black": "黑", "Zero": "零", "Even": "双", "Odd": "单", "No Win": "未中奖", "No Bet Placed": "本局未下注", "Betting Table": "下注台", "Hide Table": "收起下注台", "Show Betting Table": "显示下注台", "2 to 1": "2赔1", "1st 12": "第一组 1-12", "2nd 12": "第二组 13-24", "3rd 12": "第三组 25-36", "Undo": "撤销", "Clear": "清空", "Rebet": "重复下注", "Double": "加倍", "No more bets — please wait for the next round": "已停止下注，请等待下一局", "Insufficient balance": "余额不足", "No previous bet to repeat": "没有可重复的上局下注", "Insufficient balance to rebet": "余额不足，无法重复下注", "Insufficient balance to double": "余额不足，无法加倍", "Toggle Sound": "开关声音", "Show/Hide Betting Table": "显示/隐藏下注台", "3D Electronic Air-Ball Roulette": "3D 电子气动轮盘"};
     let lang = 'zh';
     try { lang = localStorage.getItem('roulette-lang') || 'zh'; } catch (e) {}
     function t(text) {
@@ -401,8 +408,17 @@
       updateUI();
     }
 
-    /* 每次打开页面：用打开时间 + 公网 IP 计算新的会话编号 */
+    /* 固定使用公网 IP 的哈希作为会话编号（刷新网页不会变化；若未取到 IP 则回退到本地固定 ID 的哈希） */
     let currentSession = null; // { id, openedAt, ip }
+    async function hashSessionSource(source) {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
+        return Array.from(new Uint8Array(buf).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 0xcbf29ce484222325n;
+      for (const c of source) h = BigInt.asUintN(64, (h ^ BigInt(c.charCodeAt(0))) * 0x100000001b3n);
+      return h.toString(16).padStart(16, '0');
+    }
     async function createSession() {
       const openedAt = new Date().toISOString();
       let ip = '';
@@ -414,20 +430,35 @@
       } catch (e) {}
       clearTimeout(timer);
 
-      const source = `${openedAt}|${ip}`;
-      let id;
-      if (window.crypto && crypto.subtle) {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
-        id = Array.from(new Uint8Array(buf).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
-      } else {
-        // 非安全上下文（普通 http）没有 crypto.subtle，改用 FNV-1a
-        let h = 0xcbf29ce484222325n;
-        for (const c of source) h = BigInt.asUintN(64, (h ^ BigInt(c.charCodeAt(0))) * 0x100000001b3n);
-        id = h.toString(16).padStart(16, '0');
+      let source = ip;
+      if (!source) {
+        try { source = localStorage.getItem('roulette-fallback-session') || ''; } catch (e) {}
+        if (!source) {
+          source = 'local-' + Math.random().toString(36).slice(2, 10);
+          try { localStorage.setItem('roulette-fallback-session', source); } catch (e) {}
+        }
       }
+      const id = await hashSessionSource(source);
       currentSession = { id, openedAt, ip };
       document.getElementById('ui-session').textContent = id;
-      if (!ip) setText(document.getElementById('ui-session-note'), '(no IP, time only)');
+      if (!ip) setText(document.getElementById('ui-session-note'), '(no IP, using local ID)');
+
+      // 与后端同步用户余额与历史记录
+      try {
+        const syncRes = await fetch(`${API_BASE}/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: id })
+        });
+        if (syncRes.ok) {
+          const data = await syncRes.json();
+          balance = data.balance;
+          historyNumbers = data.history || [];
+          updateUI();
+        }
+      } catch (e) {
+        showToast('无法连接后端服务，请确认 server.js 已启动');
+      }
     }
 
     function getNumberColor(num) {
@@ -582,24 +613,20 @@
       canvas.height = size;
       const ctx = canvas.getContext('2d');
 
-      // 深色底
       ctx.fillStyle = '#11161d';
       ctx.fillRect(0, 0, size, size);
 
-      const outerR = size * 0.49;
       const numberRingOuter = size * 0.48;
       const numberRingInner = size * 0.36;
       const pocketOuter = size * 0.36;
       const pocketInner = size * 0.27;
 
-      // 逐格绘制 37 个扇区（0 号在 -90° 即 +Z/12 点方向对齐方便计算）
       for (let i = 0; i < NUM_POCKETS; i++) {
         const num = WHEEL_ORDER[i];
         const color = getNumberColor(num);
         const startA = i * POCKET_ANGLE - POCKET_ANGLE / 2;
         const endA = startA + POCKET_ANGLE;
 
-        // 数字环颜色
         ctx.beginPath();
         ctx.arc(cx, cy, numberRingOuter, startA, endA);
         ctx.arc(cx, cy, numberRingInner, endA, startA, true);
@@ -610,7 +637,6 @@
         ctx.lineWidth = 4;
         ctx.stroke();
 
-        // 内侧球槽区颜色（稍微暗一点体现凹陷感）
         ctx.beginPath();
         ctx.arc(cx, cy, pocketOuter, startA, endA);
         ctx.arc(cx, cy, pocketInner, endA, startA, true);
@@ -621,7 +647,6 @@
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        // 绘制清晰数字
         ctx.save();
         const midA = i * POCKET_ANGLE;
         ctx.translate(cx + Math.cos(midA) * (size * 0.42), cy + Math.sin(midA) * (size * 0.42));
@@ -634,7 +659,6 @@
         ctx.restore();
       }
 
-      // 金属装饰圆环
       [numberRingOuter, numberRingInner, pocketInner].forEach((r) => {
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -643,7 +667,6 @@
         ctx.stroke();
       });
 
-      // 中心锥面底纹
       const grad = ctx.createRadialGradient(cx, cy, size * 0.04, cx, cy, pocketInner);
       grad.addColorStop(0, '#4a2916');
       grad.addColorStop(0.7, '#2d180c');
@@ -664,17 +687,15 @@
     let scene, camera, renderer, wheelGroup, ballMesh, highlightRing;
     let clock = new THREE.Clock();
 
-    // 镜头控制与动画状态
     let cameraOrbitAngle = 0;
-    let cameraTargetTilt = 0.72; // 默认俯斜 3/4 视角
+    let cameraTargetTilt = 0.72;
     let isDragging = false;
     let prevPointerX = 0;
     let prevPointerY = 0;
     let cameraZoomOffset = 0;
 
-    // 轮盘与小球物理动画状态
-    let wheelSpeed = 0.42; // 始终保持匀速旋转
-    let ballState = 'hidden'; // 'hidden' | 'spinning' | 'settled'
+    let wheelSpeed = 0.42;
+    let ballState = 'hidden';
     let ballAngle = 0;
     let ballAngularVel = 0;
     let ballRadius = 5.25;
@@ -684,10 +705,9 @@
     let targetNumber = 0;
     let targetPocketIndex = 0;
     let lastClackBucket = -1;
-    let drop = null; // 下落阶段起点（轮盘局部坐标）
-    // 隔板顶面 y=0.48，球半径 0.19：球心低于 0.67 时只能待在格子内部
-    const BALL_REST_Y = 0.515; // 盘面 0.325 + 球半径
-    const BALL_CLEAR_Y = 0.72; // 越过隔板的最低球心高度
+    let drop = null;
+    const BALL_REST_Y = 0.515;
+    const BALL_CLEAR_Y = 0.72;
 
     function initThree() {
       const container = document.getElementById('canvas-container');
@@ -705,7 +725,6 @@
       renderer.toneMappingExposure = 1.15;
       container.appendChild(renderer.domElement);
 
-      // 灯光系统：赌场顶部柔和聚光灯 + 环境补光 + 暖金轮廓光
       const ambient = new THREE.AmbientLight(0xdbeafe, 0.48);
       scene.add(ambient);
 
@@ -726,7 +745,6 @@
       rimLight2.position.set(10, 5, -6);
       scene.add(rimLight2);
 
-      // 桌面背景底盘
       const tableGeo = new THREE.CylinderGeometry(18, 18, 0.4, 64);
       const tableMat = new THREE.MeshStandardMaterial({
         color: 0x0b261d,
@@ -760,7 +778,6 @@
         metalness: 0.78
       });
 
-      // 1. 静态木质与拉丝金属外框底座
       const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.8, 1.3, 64), woodMat);
       baseMesh.position.y = -0.35;
       baseMesh.receiveShadow = true;
@@ -772,7 +789,6 @@
       outerTrim.position.y = 0.32;
       scene.add(outerTrim);
 
-      // 小球外轨道斜坡（静态）
       const trackGeo = new THREE.TorusGeometry(5.55, 0.72, 20, 72);
       const trackMesh = new THREE.Mesh(trackGeo, woodMat);
       trackMesh.rotation.x = Math.PI / 2;
@@ -786,7 +802,6 @@
       metalRail.position.y = 0.45;
       scene.add(metalRail);
 
-      // 8 个金属菱形挡板 (Deflectors)
       const deflectorGeo = new THREE.OctahedronGeometry(0.16, 0);
       for (let i = 0; i < 8; i++) {
         const angle = (i / 8) * Math.PI * 2;
@@ -797,11 +812,9 @@
         scene.add(def);
       }
 
-      // 2. 可旋转的核心轮盘 (wheelGroup)
       wheelGroup = new THREE.Group();
       scene.add(wheelGroup);
 
-      // 轮盘底座实体圆盘
       const rotorBase = new THREE.Mesh(
         new THREE.CylinderGeometry(4.85, 4.85, 0.16, 74),
         darkMetalMat
@@ -810,8 +823,6 @@
       rotorBase.receiveShadow = true;
       wheelGroup.add(rotorBase);
 
-      // 精确对齐的盘面贴图：使用 CircleGeometry，rotation.x = -Math.PI / 2 后
-      // Canvas 顺时针角度 θ 严格对应 Three.js 局部坐标 (cos θ, 0, sin θ)
       const rotorTex = createWheelRotorTexture();
       const rotorFaceGeo = new THREE.CircleGeometry(4.85, 74);
       const rotorFaceMat = new THREE.MeshStandardMaterial({
@@ -825,7 +836,6 @@
       rotorFaceMesh.receiveShadow = true;
       wheelGroup.add(rotorFaceMesh);
 
-      // 37 个物理感数字隔板 (Frets)，严格位于扇形边界 angleCenter + POCKET_ANGLE / 2
       const fretGeo = new THREE.BoxGeometry(0.03, 0.18, 0.78);
       for (let i = 0; i < NUM_POCKETS; i++) {
         const angle = i * POCKET_ANGLE + POCKET_ANGLE / 2;
@@ -836,7 +846,6 @@
         wheelGroup.add(fret);
       }
 
-      // 中奖高亮光环标记（跟随轮盘旋转）
       const hlGeo = new THREE.RingGeometry(0.2, 0.36, 24);
       const hlMat = new THREE.MeshBasicMaterial({
         color: 0xfde047,
@@ -850,7 +859,6 @@
       highlightRing.visible = false;
       wheelGroup.add(highlightRing);
 
-      // 中心镀铬锥体与十字旋钮 (Turret)
       const coneMesh = new THREE.Mesh(new THREE.ConeGeometry(2.5, 0.95, 48), woodMat);
       coneMesh.position.y = 0.72;
       coneMesh.castShadow = true;
@@ -878,7 +886,6 @@
         wheelGroup.add(knob);
       }
 
-      // 3. 珍珠质感小球
       const ballGeo = new THREE.SphereGeometry(0.19, 28, 28);
       const ballMat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
@@ -892,7 +899,6 @@
       ballMesh.visible = false;
       scene.add(ballMesh);
 
-      // 4. 半球形透明微反光玻璃罩 (Air-ball Dome)
       const domeGeo = new THREE.SphereGeometry(5.85, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.43);
       const domeMat = new THREE.MeshPhysicalMaterial({
         color: 0xe0f2fe,
@@ -907,7 +913,6 @@
       domeMesh.position.y = -0.75;
       scene.add(domeMesh);
 
-      // 拖拽视角事件
       container.addEventListener('pointerdown', (e) => {
         isDragging = true;
         prevPointerX = e.clientX;
@@ -941,7 +946,7 @@
       ballTotalDuration = 6.0;
       ballRadius = 5.35;
       ballHeight = 0.88;
-      ballAngularVel = 11.5; // 与转盘旋转方向相反
+      ballAngularVel = 11.5;
       ballAngle = Math.random() * Math.PI * 2;
       lastClackBucket = -1;
       drop = null;
@@ -954,12 +959,9 @@
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
 
-      // 转盘底座始终保持匀速缓慢旋转
       wheelGroup.rotation.y += wheelSpeed * dt;
-
       wheelGroup.updateMatrixWorld();
 
-      // 外轨旋转 → 在隔板上方弹跳 → 对准目标格后垂直落袋（不会横穿隔板）
       const targetLocalAngle = targetPocketIndex * POCKET_ANGLE;
       const pocketRadius = 3.1;
       if (ballState === 'spinning') {
@@ -971,10 +973,9 @@
           ballAngularVel = 11.5 - p * 7.2;
           ballAngle += ballAngularVel * dt;
           ballRadius = 5.35 - Math.pow(p, 2.2) * 0.48;
-          ballHeight = 0.98 - p * 0.13; // 贴着外轨表面，越过菱形挡板
+          ballHeight = 0.98 - p * 0.13;
           ballMesh.position.set(Math.cos(ballAngle) * ballRadius, ballHeight, Math.sin(ballAngle) * ballRadius);
         } else {
-          // 在轮盘局部坐标中计算（世界角 = 局部角 - 轮盘转角），隔板在此坐标系里静止
           if (!drop) {
             const full = Math.PI * 2;
             let delta = (((targetLocalAngle - ballAngle - wheelGroup.rotation.y) % full) + full) % full;
@@ -994,7 +995,7 @@
           } else {
             const v = (u - 0.75) / 0.25;
             const fade = (1 - v) * (1 - v);
-            angle += Math.sin(v * Math.PI * 6) * fade * 0.015; // 格内轻微晃动
+            angle += Math.sin(v * Math.PI * 6) * fade * 0.015;
             ballRadius = pocketRadius;
             ballHeight = BALL_REST_Y + (BALL_CLEAR_Y - BALL_REST_Y) * fade * Math.abs(Math.cos(v * Math.PI * 2.5));
             bucket = 5 + Math.floor(v * 2.5 + 0.5);
@@ -1028,11 +1029,9 @@
         wheelGroup.localToWorld(ballMesh.position);
       }
 
-      // 镜头平滑聚焦动画（开奖期轻微推进）
       const targetZoom = ballState === 'spinning' ? -1.9 : ballState === 'settled' ? -2.4 : 0;
       cameraZoomOffset += (targetZoom - cameraZoomOffset) * Math.min(1, dt * 2.2);
 
-      // 移动端略微拉远以便上方清晰露出完整轮盘
       const isMobile = window.innerWidth < 768;
       const dist = (isMobile ? 17.5 : 14.5) + cameraZoomOffset;
       const camX = Math.sin(cameraOrbitAngle) * Math.cos(cameraTargetTilt) * dist;
@@ -1046,18 +1045,18 @@
     }
 
     /*************************************************************************
-     * 5. 游戏核心状态、倒计时循环与派彩逻辑
+     * 5. 游戏核心状态、倒计时循环与后端联动逻辑
      *************************************************************************/
     const ROUND_BET_SECONDS = 25;
-    let balance = 10000;
+    let balance = 100;
     let selectedChip = 1;
-    let currentBets = {}; // key -> amount
-    let betHistoryStack = []; // 用于撤销
-    let lastRoundBets = {}; // 用于重复上局
-    let historyNumbers = []; // 最近 20 期
+    let currentBets = {};
+    let betHistoryStack = [];
+    let lastRoundBets = {};
+    let historyNumbers = [];
     let lastWinAmount = 0;
 
-    let phase = 'betting'; // 'betting' | 'spinning' | 'result'
+    let phase = 'betting';
     let countdown = ROUND_BET_SECONDS;
     let autoPlay = true;
     let timerId = null;
@@ -1067,7 +1066,6 @@
     function buildNumberGrid() {
       const grid = document.getElementById('number-grid');
       grid.innerHTML = '';
-      // 标准轮盘布局：第一行 3,6,9...36；第二行 2,5,8...35；第三行 1,4,7...34
       const rows = [3, 2, 1];
       rows.forEach((rowStart) => {
         for (let col = 0; col < 12; col++) {
@@ -1085,7 +1083,6 @@
         }
       });
 
-      // 统一绑定所有下注格点击事件
       document.querySelectorAll('.bet-cell').forEach((el) => {
         el.addEventListener('click', () => placeBet(el.dataset.bet));
       });
@@ -1110,7 +1107,6 @@
       winEl.textContent = lastWinAmount > 0 ? '+$' + lastWinAmount.toLocaleString() : '$0';
       winEl.className = lastWinAmount > 0 ? 'font-bold text-amber-300 tabular-nums' : 'font-bold text-slate-300 tabular-nums';
 
-      // 更新每个下注格上的筹码徽章
       const locked = phase !== 'betting';
       document.querySelectorAll('.bet-cell').forEach((cell) => {
         cell.classList.toggle('bet-locked', locked);
@@ -1125,7 +1121,6 @@
         }
       });
 
-      // 历史开奖记录与红黑绿统计
       const histContainer = document.getElementById('ui-history');
       if (historyNumbers.length === 0) {
         document.getElementById('stat-red').textContent = `${t('Red')} 0%`;
@@ -1147,7 +1142,6 @@
         const total = historyNumbers.length;
         const rCnt = historyNumbers.filter((n) => getNumberColor(n) === 'red').length;
         const bCnt = historyNumbers.filter((n) => getNumberColor(n) === 'black').length;
-        const gCnt = historyNumbers.filter((n) => getNumberColor(n) === 'green').length;
         const rPct = Math.round((rCnt / total) * 100);
         const bPct = Math.round((bCnt / total) * 100);
         const gPct = Math.max(0, 100 - rPct - bPct);
@@ -1160,45 +1154,40 @@
       }
     }
 
-    function placeBet(betKey) {
+    async function placeBet(betKey, amount = selectedChip) {
       if (phase !== 'betting') {
         showToast(t('No more bets — please wait for the next round'));
-        return;
+        return false;
       }
-      if (balance < selectedChip) {
-        showToast(t('Insufficient balance'));
-        return;
+      if (!currentSession) {
+        showToast('正在初始化会话，请稍候...');
+        return false;
       }
-      balance -= selectedChip;
-      currentBets[betKey] = (currentBets[betKey] || 0) + selectedChip;
-      betHistoryStack.push({ key: betKey, amount: selectedChip });
-      sound.playChip();
-      updateUI();
-    }
-
-    function calculatePayout(num) {
-      const color = getNumberColor(num);
-      let totalReturn = 0;
-      for (const [key, amt] of Object.entries(currentBets)) {
-        if (!amt) continue;
-        const [type, val] = key.split(':');
-        if (type === 'straight' && Number(val) === num) {
-          totalReturn += amt * 36;
-        } else if (num !== 0) {
-          if (type === 'color' && val === color) totalReturn += amt * 2;
-          else if (type === 'parity' && ((val === 'even' && num % 2 === 0) || (val === 'odd' && num % 2 === 1))) totalReturn += amt * 2;
-          else if (type === 'range' && ((val === 'low' && num <= 18) || (val === 'high' && num >= 19))) totalReturn += amt * 2;
-          else if (type === 'dozen') {
-            if (val === '1' && num >= 1 && num <= 12) totalReturn += amt * 3;
-            if (val === '2' && num >= 13 && num <= 24) totalReturn += amt * 3;
-            if (val === '3' && num >= 25 && num <= 36) totalReturn += amt * 3;
-          } else if (type === 'col') {
-            const colNum = ((num - 1) % 3) + 1;
-            if (Number(val) === colNum) totalReturn += amt * 3;
-          }
+      try {
+        const res = await fetch(`${API_BASE}/bet`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: currentSession.id,
+            betKey,
+            amount
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || t('Insufficient balance'));
+          return false;
         }
+        balance = data.balance;
+        currentBets[betKey] = (currentBets[betKey] || 0) + amount;
+        betHistoryStack.push({ key: betKey, amount });
+        sound.playChip();
+        updateUI();
+        return true;
+      } catch (e) {
+        showToast('网络错误，下注未成功');
+        return false;
       }
-      return totalReturn;
     }
 
     function startBettingRound() {
@@ -1206,6 +1195,7 @@
       countdown = ROUND_BET_SECONDS;
       currentBets = {};
       betHistoryStack = [];
+      lastServerResult = null;
       document.querySelectorAll('.winning-cell').forEach((el) => el.classList.remove('winning-cell'));
 
       if (autoHiddenForSpin) {
@@ -1224,8 +1214,9 @@
       updateUI();
     }
 
-    function triggerSpin() {
-      if (phase !== 'betting') return;
+    async function triggerSpin() {
+      if (phase !== 'betting' || isSpinRequesting) return;
+      isSpinRequesting = true;
       phase = 'spinning';
       lastRoundBets = { ...currentBets };
 
@@ -1241,15 +1232,30 @@
       sound.playNoMoreBets();
       updateUI();
 
-      // Auto-hide betting table during spin so the 3D wheel & ball are unobstructed
       if (tableVisible) {
         autoHiddenForSpin = true;
         setTableVisible(false);
       }
 
-      // 随机选定 0-36 中奖号码，驱动 3D 气动打珠
-      const winNum = Math.floor(Math.random() * 37);
-      launchBallToTarget(winNum);
+      try {
+        const res = await fetch(`${API_BASE}/spin`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: currentSession ? currentSession.id : null })
+        });
+        const result = await res.json();
+        if (!res.ok) {
+          throw new Error(result.error || 'Spin failed');
+        }
+        lastServerResult = result;
+        launchBallToTarget(result.winningNumber);
+      } catch (err) {
+        showToast('开奖请求失败，请检查后端服务');
+        phase = 'betting';
+        updateUI();
+      } finally {
+        isSpinRequesting = false;
+      }
     }
 
     function onBallSettled(num) {
@@ -1257,16 +1263,16 @@
       historyNumbers.unshift(num);
       if (historyNumbers.length > 20) historyNumbers.pop();
 
-      const totalReturn = calculatePayout(num);
+      const totalReturn = lastServerResult ? (lastServerResult.payout || 0) : 0;
       const totalBet = getTotalBet();
-      balance += totalReturn;
+      if (lastServerResult && lastServerResult.balance !== null && lastServerResult.balance !== undefined) {
+        balance = lastServerResult.balance;
+      }
       lastWinAmount = totalReturn;
 
-      // 高亮桌面中奖数字格
       const winCell = document.querySelector(`.bet-cell[data-bet="straight:${num}"]`);
       if (winCell) winCell.classList.add('winning-cell');
 
-      // 弹出精致开奖横幅
       const color = getNumberColor(num);
       const banner = document.getElementById('win-banner');
       const bNum = document.getElementById('banner-num');
@@ -1295,7 +1301,6 @@
       document.getElementById('ui-phase-label').className = 'text-[10px] font-bold tracking-wider text-sky-400 uppercase';
       updateUI();
 
-      // 停留 5 秒展示结果，然后自动开启下一局
       setTimeout(() => {
         if (autoPlay && phase === 'result') {
           startBettingRound();
@@ -1335,7 +1340,6 @@
     }
 
     function bindControls() {
-      // 筹码选择
       document.querySelectorAll('.chip-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.chip-btn').forEach((b) => b.classList.remove('active'));
@@ -1351,53 +1355,70 @@
         applyLang();
       });
 
-      // 撤销
-      document.getElementById('btn-undo').addEventListener('click', () => {
-        if (phase !== 'betting' || betHistoryStack.length === 0) return;
-        const last = betHistoryStack.pop();
-        currentBets[last.key] -= last.amount;
-        if (currentBets[last.key] <= 0) delete currentBets[last.key];
-        balance += last.amount;
-        sound.playChip();
-        updateUI();
+      // 撤销（后端退款）
+      document.getElementById('btn-undo').addEventListener('click', async () => {
+        if (phase !== 'betting' || betHistoryStack.length === 0 || !currentSession) return;
+        try {
+          const res = await fetch(`${API_BASE}/bet/undo`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId: currentSession.id, clearAll: false })
+          });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || '撤销失败');
+          const last = betHistoryStack.pop();
+          currentBets[last.key] -= last.amount;
+          if (currentBets[last.key] <= 0) delete currentBets[last.key];
+          balance = data.balance;
+          sound.playChip();
+          updateUI();
+        } catch (e) {
+          showToast('网络错误，撤销失败');
+        }
       });
 
-      // 清空
-      document.getElementById('btn-clear').addEventListener('click', () => {
-        if (phase !== 'betting') return;
-        const total = getTotalBet();
-        if (total === 0) return;
-        balance += total;
-        currentBets = {};
-        betHistoryStack = [];
-        sound.playChip();
-        updateUI();
+      // 清空（后端全部退款）
+      document.getElementById('btn-clear').addEventListener('click', async () => {
+        if (phase !== 'betting' || getTotalBet() === 0 || !currentSession) return;
+        try {
+          const res = await fetch(`${API_BASE}/bet/undo`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId: currentSession.id, clearAll: true })
+          });
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || '清空失败');
+          balance = data.balance;
+          currentBets = {};
+          betHistoryStack = [];
+          sound.playChip();
+          updateUI();
+        } catch (e) {
+          showToast('网络错误，清空失败');
+        }
       });
 
-      // Rebet
-      document.getElementById('btn-rebet').addEventListener('click', () => {
+      // 重复上局下注（逐笔提交给后端）
+      document.getElementById('btn-rebet').addEventListener('click', async () => {
         if (phase !== 'betting') return;
-        const keys = Object.keys(lastRoundBets);
-        if (keys.length === 0) {
+        const entries = Object.entries(lastRoundBets);
+        if (entries.length === 0) {
           showToast(t('No previous bet to repeat'));
           return;
         }
-        const need = Object.values(lastRoundBets).reduce((s, v) => s + v, 0);
+        const need = entries.reduce((s, [, v]) => s + v, 0);
         if (balance < need) {
           showToast(t('Insufficient balance to rebet'));
           return;
         }
-        balance -= need;
-        for (const [k, v] of Object.entries(lastRoundBets)) {
-          currentBets[k] = (currentBets[k] || 0) + v;
-          betHistoryStack.push({ key: k, amount: v });
+        for (const [k, v] of entries) {
+          const ok = await placeBet(k, v);
+          if (!ok) break;
         }
-        sound.playChip();
-        updateUI();
       });
 
-      // Double
-      document.getElementById('btn-double').addEventListener('click', () => {
+      // 加倍下注（逐笔提交给后端）
+      document.getElementById('btn-double').addEventListener('click', async () => {
         if (phase !== 'betting') return;
         const total = getTotalBet();
         if (total === 0) return;
@@ -1405,22 +1426,18 @@
           showToast(t('Insufficient balance to double'));
           return;
         }
-        balance -= total;
-        for (const [k, v] of Object.entries(currentBets)) {
-          currentBets[k] = v * 2;
-          betHistoryStack.push({ key: k, amount: v });
+        const snapshot = Object.entries(currentBets);
+        for (const [k, v] of snapshot) {
+          const ok = await placeBet(k, v);
+          if (!ok) break;
         }
-        sound.playChip();
-        updateUI();
       });
 
-      // 立即开转
       document.getElementById('btn-spin-now').addEventListener('click', () => {
         if (phase === 'betting') triggerSpin();
         else if (phase === 'result') startBettingRound();
       });
 
-      // Pause/Resume auto play
       document.getElementById('btn-toggle-auto').addEventListener('click', (e) => {
         autoPlay = !autoPlay;
         setText(e.currentTarget, autoPlay ? 'Pause Auto' : 'Resume Auto');
@@ -1430,14 +1447,12 @@
         }
       });
 
-      // 静音开关
       document.getElementById('btn-mute').addEventListener('click', () => {
         sound.muted = !sound.muted;
         document.getElementById('icon-sound-on').classList.toggle('hidden', sound.muted);
         document.getElementById('icon-sound-off').classList.toggle('hidden', !sound.muted);
       });
 
-      // 收起/展开下注桌（方便纯欣赏 3D 轮盘）
       const toggleTable = () => {
         autoHiddenForSpin = false;
         setTableVisible(!tableVisible);
@@ -1453,7 +1468,6 @@
       });
     }
 
-    // 启动初始化
     window.addEventListener('load', () => {
       initThree();
       buildNumberGrid();
