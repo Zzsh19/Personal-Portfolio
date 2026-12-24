@@ -1,22 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shuaihu Zhong — Global Media Producer &amp; AI Technologist</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:light;--bg:#f4f4f4;--surface:#fff;--text:#111;--muted:#55555c;--line:#dcdcdc;--accent:#98002e;--red:#98002e;--gold:#f9a01b;--black:#000;--white:#fff;--head:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+    @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e0e10;--surface:#1a1a1e;--text:#fff;--muted:#bcbcc4;--line:#34343b;--accent:#ff7088}}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:72px}
+    body{margin:0;font-family:Barlow,system-ui,sans-serif;font-size:1.05rem;line-height:1.55;background:var(--bg);color:var(--text)}
+    .wrap{max-width:1160px;margin-inline:auto;padding-inline:24px}
+    a{color:inherit}
+    :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    h1,h2,h3,.brand,nav a,.btn,.dot,.tag,.t-date,.stat-pill strong{font-family:var(--head);text-transform:uppercase}
+    header{position:sticky;top:0;z-index:40;background:var(--black);color:var(--white);border-bottom:4px solid var(--red)}
+    .nav-inner{display:flex;justify-content:space-between;align-items:center;height:64px}
+    .brand{font-weight:800;font-size:1.6rem}
+    nav a{margin-left:28px;text-decoration:none;font-weight:700;font-size:1.1rem}
+    nav a:hover{color:var(--gold)}
+    .carousel-section .wrap{max-width:none;padding:0}
+    .carousel{--edge:max(24px,calc((100% - 1112px)/2));position:relative;overflow:hidden;background:var(--black);color:var(--white)}
+    .slides{display:flex;transition:transform .6s cubic-bezier(.22,1,.36,1)}
+    .slide{flex:0 0 100%;min-width:0;min-height:clamp(560px,76vh,700px);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:96px max(24px,calc((100% - 1112px)/2)) 32px}
+    .slide::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;right:-8%;width:34%;background:var(--red);border-left:12px solid var(--gold);transform:skewX(-18deg)}
+    .slide-content{max-width:820px}
+    .slide h1{margin:0 0 16px;font-size:clamp(2.8rem,7.5vw,5.8rem);font-weight:800;line-height:.95}
+    .slide p{margin:0 0 28px;max-width:58ch;font-size:1.15rem}
+    .cta-row{display:flex;flex-wrap:wrap;gap:12px}
+    .btn{display:inline-block;padding:10px 26px;border:2px solid currentColor;border-radius:3px;font-weight:700;font-size:1.15rem;text-decoration:none}
+    .btn.primary{background:var(--gold);border-color:var(--gold);color:var(--black)}
+    .btn:hover{background:var(--white);border-color:var(--white);color:var(--black)}
+    .slide-hud{order:2;display:flex;flex-wrap:wrap;gap:12px 56px;margin-top:40px;padding-top:18px;border-top:2px solid var(--gold)}
+    .stat-pill strong{display:block;font-size:1.6rem;line-height:1.1}
+    .stat-pill span{font-size:.9rem}
+    .dots{position:absolute;z-index:5;top:20px;left:var(--edge);display:flex;gap:28px}
+    .dot{background:none;border:0;border-bottom:4px solid transparent;padding:4px 0;color:var(--white);font-weight:700;font-size:1.15rem;cursor:pointer}
+    .dot[aria-selected=true]{border-color:var(--gold)}
+    .ctrl{position:absolute;z-index:5;top:18px;width:40px;height:40px;border:0;border-radius:50%;background:var(--white);color:var(--black);font-size:1.5rem;cursor:pointer}
+    .ctrl.prev{right:calc(var(--edge) + 50px)}.ctrl.next{right:var(--edge)}
+    .ctrl:hover{background:var(--gold)}
+    section.wrap{padding-block:64px 0}
+    .section-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:24px;padding-bottom:8px;border-bottom:4px solid var(--text)}
+    h2{margin:0;font-size:clamp(2.2rem,4vw,3rem);font-weight:800;line-height:1.05}
+    .sub{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .card{background:var(--surface);border-radius:6px;overflow:hidden;padding-bottom:22px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+    .tag{display:flex;align-items:flex-end;min-height:150px;padding:16px 18px;font-weight:800;font-size:1.7rem;line-height:1;color:var(--white);background:linear-gradient(115deg,var(--red) 68%,var(--gold) 68% 72%,var(--black) 72%)}
+    .card:nth-child(even) .tag{background:linear-gradient(115deg,var(--black) 68%,var(--gold) 68% 72%,var(--red) 72%)}
+    .card h3{margin:16px 18px 8px;font-size:1.45rem;line-height:1.05}
+    .card p{margin:0 18px;color:var(--muted);font-size:1rem}
+    .t-item{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:20px 0;border-bottom:1px solid var(--line)}
+    .t-date{font-weight:700;font-size:1.25rem;color:var(--accent)}
+    footer.wrap{max-width:none;margin-top:72px;padding:48px max(24px,calc((100% - 1112px)/2)) 56px;background:var(--black);color:var(--white);border-top:8px solid var(--red)}
+    footer h2{margin-bottom:6px}
+    footer p{margin:0 0 22px}
+    @media (max-width:1000px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:760px){
+      .brand{font-size:1.2rem}nav a{margin-left:12px;font-size:.95rem}
+      .slide{background:linear-gradient(160deg,var(--black) 45%,var(--red))}.slide::before,.ctrl{display:none}
+      .dots{right:var(--edge);justify-content:space-between;gap:8px}
+      .grid,.t-item{grid-template-columns:1fr}.t-item{gap:4px}
+    }
+    @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.slides{transition:none}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav-inner">
+      <div class="brand">Shuaihu Zhong</div>
+      <nav>
+        <a href="#work">Work</a>
+        <a href="#experience">Experience</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
 
-  <!DOCTYPE html>
-  <html lang="en">
-    <head>
-      
-      <meta charset="UTF-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Shuaihu Portfolio Website</title>
-      <meta name="description" content="Showcase your professional experience and projects with a personal website designed to highlight my job history and skills effectively." />
-      <meta name="robots" content="noindex, nofollow" />
-      <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
-      
-    </head>
+  <main>
+    <section class="carousel-section" aria-label="Featured Showcase">
+      <div class="wrap">
+        <div class="carousel" id="heroCarousel" tabindex="0" aria-roledescription="carousel">
+          <div class="slides" id="slides">
+            <!-- Slide 1 -->
+            <article class="slide" style="--bg-art:#8c0d25">
+              <div class="slide-hud">
+                <div class="stat-pill"><strong>2016–2026</strong><span>Miami HEAT Tenure</span></div>
+                <div class="stat-pill"><strong>EN / 中文 / 粵語</strong><span>Cross-Border Ops</span></div>
+              </div>
+              <div class="slide-content">
+                <h1>Scaling NBA storytelling across borders.</h1>
+                <p>Nearly a decade leading international content strategy, Douyin &amp; Weibo growth, press releases, postgame media logistics, and global creator partnerships.</p>
+                <div class="cta-row">
+                  <a class="btn primary" href="#work">View Case Studies</a>
+                  <a class="btn" href="mailto:stevinzhong@gmail.com">Email me</a>
+                </div>
+              </div>
+            </article>
 
-    <body>
-      
-      <div id="root"></div>
-      <script type="module" src="/src/main.tsx"></script>
-      
-    </body>
-  </html>
-  
+            <!-- Slide 2 -->
+            <article class="slide" style="--bg-art:#0c3766">
+              <div class="slide-hud">
+                <div class="stat-pill"><strong>Qwen 3.8</strong><span>Ollama &amp; llama.cpp</span></div>
+                <div class="stat-pill"><strong>ComfyUI</strong><span>Image &amp; Video Nodes</span></div>
+              </div>
+              <div class="slide-content">
+                <h1>Self-hosted models &amp; node-based media engines.</h1>
+                <p>Benchmarking open-weight LLMs with quantization and memory tuning while automating text-to-image and image-to-video pipelines in ComfyUI.</p>
+                <div class="cta-row">
+                  <a class="btn primary" href="#work">Inspect AI Stack</a>
+                  <a class="btn" href="#experience">Technical Background</a>
+                </div>
+              </div>
+            </article>
+
+            <!-- Slide 3 -->
+            <article class="slide" style="--bg-art:#3d1d6e">
+              <div class="slide-hud">
+                <div class="stat-pill"><strong>3D Splatting</strong><span>Blender + AI Scenes</span></div>
+                <div class="stat-pill"><strong>Three.js</strong><span>Browser Prototypes</span></div>
+              </div>
+              <div class="slide-content">
+                <h1>Gaussian splats, Blender scenes &amp; web games.</h1>
+                <p>Rapidly prototyping interactive Three.js experiences, automation tools, and photorealistic 3D assets backed by an Electrical Engineering degree.</p>
+                <div class="cta-row">
+                  <a class="btn primary" href="#work">See Prototypes</a>
+                  <a class="btn" href="#contact">Get in Touch</a>
+                </div>
+              </div>
+            </article>
+
+            <!-- Slide 4 -->
+            <article class="slide" style="--bg-art:#0b473f">
+              <div class="slide-hud">
+                <div class="stat-pill"><strong>Tailscale / OpenVPN</strong><span>Zero-Trust Access</span></div>
+                <div class="stat-pill"><strong>Hardened</strong><span>Segmentation &amp; ACLs</span></div>
+              </div>
+              <div class="slide-content">
+                <h1>Hardened remote access for private AI clusters.</h1>
+                <p>Architecting segmented networks, VPN tunnels, firewall policies, and access controls to keep self-hosted inference fast and locked down.</p>
+                <div class="cta-row">
+                  <a class="btn primary" href="#contact">Contact Shuaihu</a>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <button class="ctrl prev" id="prevBtn" aria-label="Previous slide">&#8249;</button>
+          <button class="ctrl next" id="nextBtn" aria-label="Next slide">&#8250;</button>
+          <div class="dots" id="dots" role="tablist" aria-label="Slide indicators"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="work" class="wrap">
+      <div class="section-head">
+        <h2>Selected Work &amp; R&amp;D</h2>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <span class="tag">Global Media &amp; PR</span>
+          <h3>Miami HEAT International Growth</h3>
+          <p>Scaled Douyin &amp; Weibo presence, drafted press releases, coordinated postgame interviews, and partnered with global influencers.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Generative AI</span>
+          <h3>Local LLM &amp; ComfyUI Workflows</h3>
+          <p>Deployed Ollama &amp; llama.cpp (Qwen 3.8) with tuned quantization/context windows and automated text-to-image/video pipelines.</p>
+        </article>
+        <article class="card">
+          <span class="tag">3D &amp; Interactive</span>
+          <h3>Gaussian Splatting &amp; Three.js</h3>
+          <p>Built Blender &amp; 3D Splat scenes alongside AI-assisted browser games, data tools, and scripts.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Security &amp; Infra</span>
+          <h3>VPN &amp; Network Hardening</h3>
+          <p>Configured Tailscale and OpenVPN remote access, network segmentation, and firewall controls for self-hosted services.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="experience" class="wrap">
+      <div class="section-head">
+        <h2>Experience &amp; Education</h2>
+        <span class="sub">Miami–Fort Lauderdale Area</span>
+      </div>
+      <div class="timeline">
+        <div class="t-item">
+          <div class="t-date">2025 – Present</div>
+          <div><strong>Independent AI Research &amp; Technical Projects</strong> — Local LLM deployment, ComfyUI pipelines, 3D Gaussian Splatting, Three.js, Tailscale/OpenVPN.</div>
+        </div>
+        <div class="t-item">
+          <div class="t-date">Oct 2016 – Jul 2026</div>
+          <div><strong>Miami HEAT</strong> — Internet Services Coordinator / Foreign Content Producer &amp; Distributor.</div>
+        </div>
+        <div class="t-item">
+          <div class="t-date">2010 – 2015</div>
+          <div><strong>University of Miami</strong> — B.Eng. in Electrical and Electronics Engineering.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="contact" class="wrap">
+    <h2>Get in touch</h2>
+    <p>Shuaihu Zhong, Miami–Fort Lauderdale Area</p>
+    <div class="cta-row">
+      <a class="btn primary" href="mailto:stevinzhong@gmail.com">stevinzhong@gmail.com</a>
+      <a class="btn" href="tel:+19518807684">951-880-7684</a>
+    </div>
+  </footer>
+
+  <script>
+    const carousel = document.getElementById("heroCarousel");
+    const slidesEl = document.getElementById("slides");
+    const slideCount = slidesEl.children.length;
+    const dotsEl = document.getElementById("dots");
+    let index = 0;
+    let timer;
+
+    for (let i = 0; i < slideCount; i++) {
+      const btn = document.createElement("button");
+      btn.className = "dot";
+      btn.type = "button";
+      btn.setAttribute("role", "tab");
+      btn.textContent = ["Media", "Local AI", "3D & web", "Security"][i];
+      btn.addEventListener("click", () => { goTo(i); restart(); });
+      dotsEl.appendChild(btn);
+    }
+
+    const dots = [...dotsEl.children];
+
+    function goTo(nextIndex) {
+      index = (nextIndex + slideCount) % slideCount;
+      slidesEl.style.transform = `translateX(-${index * 100}%)`;
+      [...slidesEl.children].forEach((s, i) => s.inert = i !== index);
+      dots.forEach((d, i) => d.setAttribute("aria-selected", String(i === index)));
+    }
+
+    function restart() {
+      clearInterval(timer);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      timer = setInterval(() => goTo(index + 1), 6000);
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => { goTo(index - 1); restart(); });
+    document.getElementById("nextBtn").addEventListener("click", () => { goTo(index + 1); restart(); });
+
+    carousel.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") { goTo(index - 1); restart(); }
+      if (e.key === "ArrowRight") { goTo(index + 1); restart(); }
+    });
+
+    carousel.addEventListener("mouseenter", () => clearInterval(timer));
+    carousel.addEventListener("mouseleave", restart);
+
+    // Touch swipe support
+    let startX = 0;
+    carousel.addEventListener("touchstart", (e) => { startX = e.touches[0].clientX; }, { passive: true });
+    carousel.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 45) { goTo(index + (dx < 0 ? 1 : -1)); restart(); }
+    });
+
+    goTo(0);
+    restart();
+  </script>
+</body>
+</html>
