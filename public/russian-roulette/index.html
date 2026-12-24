@@ -409,57 +409,66 @@
     }
 
     /* 固定使用公网 IP 的哈希作为会话编号（刷新网页不会变化；若未取到 IP 则回退到本地固定 ID 的哈希） */
-    let currentSession = null; // { id, openedAt, ip }
-    async function hashSessionSource(source) {
-      if (window.crypto && crypto.subtle) {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
-        return Array.from(new Uint8Array(buf).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
-      }
-      let h = 0xcbf29ce484222325n;
-      for (const c of source) h = BigInt.asUintN(64, (h ^ BigInt(c.charCodeAt(0))) * 0x100000001b3n);
-      return h.toString(16).padStart(16, '0');
-    }
-    async function createSession() {
-      const openedAt = new Date().toISOString();
-      let ip = '';
-      const abort = new AbortController();
-      const timer = setTimeout(() => abort.abort(), 4000);
-      try {
-        const res = await fetch('https://api.ipify.org?format=json', { signal: abort.signal, cache: 'no-store' });
-        if (res.ok) ip = (await res.json()).ip || '';
-      } catch (e) {}
-      clearTimeout(timer);
+    /* 固定使用公网 IPv6（或回退到 IPv4）的哈希作为会话编号；若未取到 IP 则回退到本地固定 ID 的哈希 */
+let currentSession = null; // { id, openedAt, ip }
 
-      let source = ip;
-      if (!source) {
-        try { source = localStorage.getItem('roulette-fallback-session') || ''; } catch (e) {}
-        if (!source) {
-          source = 'local-' + Math.random().toString(36).slice(2, 10);
-          try { localStorage.setItem('roulette-fallback-session', source); } catch (e) {}
-        }
-      }
-      const id = await hashSessionSource(source);
-      currentSession = { id, openedAt, ip };
-      document.getElementById('ui-session').textContent = id;
-      if (!ip) setText(document.getElementById('ui-session-note'), '(no IP, using local ID)');
+function normalizeIp(ip) {
+  return String(ip || '').trim().toLowerCase();
+}
 
-      // 与后端同步用户余额与历史记录
-      try {
-        const syncRes = await fetch(`${API_BASE}/session`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionId: id })
-        });
-        if (syncRes.ok) {
-          const data = await syncRes.json();
-          balance = data.balance;
-          historyNumbers = data.history || [];
-          updateUI();
-        }
-      } catch (e) {
-        showToast('无法连接后端服务，请确认 server.js 已启动');
-      }
+async function hashSessionSource(source) {
+  const normalized = normalizeIp(source);
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
+    return Array.from(new Uint8Array(buf).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 0xcbf29ce484222325n;
+  for (const c of normalized) h = BigInt.asUintN(64, (h ^ BigInt(c.charCodeAt(0))) * 0x100000001b3n);
+  return h.toString(16).padStart(16, '0');
+}
+
+async function createSession() {
+  const openedAt = new Date().toISOString();
+  let ip = '';
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 4000);
+  try {
+    // api64.ipify.org returns IPv6 when available, otherwise IPv4
+    const res = await fetch('https://api64.ipify.org?format=json', { signal: abort.signal, cache: 'no-store' });
+    if (res.ok) ip = normalizeIp((await res.json()).ip || '');
+  } catch (e) {}
+  clearTimeout(timer);
+
+  let source = ip;
+  if (!source) {
+    try { source = localStorage.getItem('roulette-fallback-session') || ''; } catch (e) {}
+    if (!source) {
+      source = 'local-' + Math.random().toString(36).slice(2, 10);
+      try { localStorage.setItem('roulette-fallback-session', source); } catch (e) {}
     }
+  }
+  const id = await hashSessionSource(source);
+  currentSession = { id, openedAt, ip };
+  document.getElementById('ui-session').textContent = id;
+  if (!ip) setText(document.getElementById('ui-session-note'), '(no IP, using local ID)');
+
+  // 与后端同步用户余额与历史记录
+  try {
+    const syncRes = await fetch(`${API_BASE}/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: id })
+    });
+    if (syncRes.ok) {
+      const data = await syncRes.json();
+      balance = data.balance;
+      historyNumbers = data.history || [];
+      updateUI();
+    }
+  } catch (e) {
+    showToast('无法连接后端服务，请确认 server.js 已启动');
+  }
+}
 
     function getNumberColor(num) {
       if (num === 0) return 'green';
