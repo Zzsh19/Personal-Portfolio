@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZSH Gaming - 管理员后台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #070a0f;
+      color: #f1f5f9;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 sm:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+    <!-- 顶部栏 -->
+    <header class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">ZSH Gaming Admin</div>
+        <h1 class="text-xl font-extrabold text-white">轮盘管理后台（RNG / 账本 / 用户监控）</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="api-base" type="text" value="https://shuaihu-laptop.tail142551.ts.net:3000/api"
+          class="bg-slate-900/90 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-slate-200 w-52 focus:outline-none focus:border-amber-400"
+          placeholder="API 地址" />
+        <input id="admin-key" type="password" value="admin123456"
+          class="bg-slate-900/90 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-slate-200 w-36 focus:outline-none focus:border-amber-400"
+          placeholder="Admin Key" />
+        <button id="btn-refresh"
+          class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+          刷新数据
+        </button>
+      </div>
+    </header>
+
+    <!-- 概览统计卡片 -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="glass rounded-2xl p-4">
+        <div class="text-xs text-slate-400">总用户数</div>
+        <div id="stat-users" class="text-2xl font-black text-white mt-1 tabular-nums">-</div>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <div class="text-xs text-slate-400">已结算局数</div>
+        <div id="stat-rounds" class="text-2xl font-black text-sky-400 mt-1 tabular-nums">-</div>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <div class="text-xs text-slate-400">总投注额 (Turnover)</div>
+        <div id="stat-turnover" class="text-2xl font-black text-amber-300 mt-1 tabular-nums">-</div>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <div class="text-xs text-slate-400">平台净盈亏 (GGR)</div>
+        <div id="stat-ggr" class="text-2xl font-black text-emerald-400 mt-1 tabular-nums">-</div>
+      </div>
+    </section>
+
+    <!-- 主体：用户管理 + 手动调账 -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- 用户列表 -->
+      <div class="glass rounded-2xl p-4 lg:col-span-2 overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-white">用户与余额列表</h2>
+          <span id="status-msg" class="text-xs text-slate-400"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-400 border-b border-white/10">
+              <tr>
+                <th class="py-2 pr-3">Session ID</th>
+                <th class="py-2 px-3">当前余额</th>
+                <th class="py-2 px-3">创建时间</th>
+                <th class="py-2 pl-3 text-right">快捷操作</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody" class="divide-y divide-white/5"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 资金调整表单 -->
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">人工上下分（写入流水）</h2>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">用户 Session ID</label>
+          <input id="adj-session" type="text" placeholder="点击左侧用户快速填入"
+            class="w-full bg-slate-900 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">变动金额（正数加分，负数扣分）</label>
+          <input id="adj-amount" type="number" step="1" placeholder="例如 1000 或 -500"
+            class="w-full bg-slate-900 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">备注类型</label>
+          <input id="adj-note" type="text" value="admin_adjust"
+            class="w-full bg-slate-900 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <button id="btn-adjust"
+          class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
+          确认调整余额
+        </button>
+        <div id="adj-result" class="text-xs text-center min-h-[18px]"></div>
+      </div>
+    </section>
+
+    <!-- 开奖历史（含 Provably Fair 种子验证） -->
+    <section class="glass rounded-2xl p-4">
+      <h2 class="text-sm font-bold text-white mb-3">近期开奖回合（含 serverSeed 审计）</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="text-slate-400 border-b border-white/10">
+            <tr>
+              <th class="py-2 pr-3">局号</th>
+              <th class="py-2 px-3">状态</th>
+              <th class="py-2 px-3">开奖号</th>
+              <th class="py-2 px-3">Server Seed (已结算公开)</th>
+              <th class="py-2 pl-3">结算时间</th>
+            </tr>
+          </thead>
+          <tbody id="rounds-tbody" class="divide-y divide-white/5"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 资金流水审计 -->
+    <section class="glass rounded-2xl p-4">
+      <h2 class="text-sm font-bold text-white mb-3">最新资金流水 (Ledger)</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="text-slate-400 border-b border-white/10">
+            <tr>
+              <th class="py-2 pr-3">流水ID</th>
+              <th class="py-2 px-3">Session ID</th>
+              <th class="py-2 px-3">局号</th>
+              <th class="py-2 px-3">类型</th>
+              <th class="py-2 px-3">变动</th>
+              <th class="py-2 px-3">变动后余额</th>
+              <th class="py-2 pl-3">时间</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-tbody" class="divide-y divide-white/5"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const getHeaders = () => ({
+      'Content-Type': 'application/json',
+      'x-admin-key': $('admin-key').value.trim()
+    });
+    const getBase = () => $('api-base').value.trim().replace(/\/+$/, '');
+
+    function fmtTime(iso) {
+      if (!iso) return '-';
+      return new Date(iso).toLocaleString('zh-CN', { hour12: false });
+    }
+
+    async function loadAll() {
+      const msg = $('status-msg');
+      msg.textContent = '加载中...';
+      try {
+        const [ovRes, uRes, rRes, lRes] = await Promise.all([
+          fetch(`${getBase()}/admin/overview`, { headers: getHeaders() }),
+          fetch(`${getBase()}/admin/users`, { headers: getHeaders() }),
+          fetch(`${getBase()}/admin/rounds`, { headers: getHeaders() }),
+          fetch(`${getBase()}/admin/ledger`, { headers: getHeaders() })
+        ]);
+        if (!ovRes.ok) {
+          const e = await ovRes.json().catch(() => ({}));
+          throw new Error(e.error || `HTTP ${ovRes.status}`);
+        }
+        const ov = await ovRes.json();
+        const users = await uRes.json();
+        const rounds = await rRes.json();
+        const ledger = await lRes.json();
+
+        $('stat-users').textContent = ov.totalUsers;
+        $('stat-rounds').textContent = ov.settledRounds;
+        $('stat-turnover').textContent = '$' + (ov.totalTurnover || 0).toLocaleString();
+        const ggr = (ov.totalTurnover || 0) - (ov.totalPayout || 0);
+        const ggrEl = $('stat-ggr');
+        ggrEl.textContent = (ggr >= 0 ? '+$' : '-$') + Math.abs(ggr).toLocaleString();
+        ggrEl.className = `text-2xl font-black mt-1 tabular-nums ${ggr >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+        $('users-tbody').innerHTML = users.map(u => `
+          <tr class="hover:bg-white/5">
+            <td class="py-2 pr-3 font-mono text-amber-300">${u.session_id}</td>
+            <td class="py-2 px-3 font-bold tabular-nums">$${u.balance.toLocaleString()}</td>
+            <td class="py-2 px-3 text-slate-400">${fmtTime(u.created_at)}</td>
+            <td class="py-2 pl-3 text-right">
+              <button onclick="document.getElementById('adj-session').value='${u.session_id}'"
+                class="px-2 py-1 rounded-lg bg-white/10 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold">
+                选定调账
+              </button>
+            </td>
+          </tr>
+        `).join('');
+
+        $('rounds-tbody').innerHTML = rounds.map(r => `
+          <tr class="hover:bg-white/5">
+            <td class="py-2 pr-3 font-mono">#${r.id}</td>
+            <td class="py-2 px-3">${r.status}</td>
+            <td class="py-2 px-3 font-black text-white">${r.winning_number !== null ? r.winning_number : '-'}</td>
+            <td class="py-2 px-3 font-mono text-[10px] text-slate-400 max-w-[260px] truncate" title="${r.status === 'settled' ? r.server_seed : '进行中隐藏'}">
+              ${r.status === 'settled' ? r.server_seed : '（进行中保密）'}
+            </td>
+            <td class="py-2 pl-3 text-slate-400">${fmtTime(r.settled_at || r.started_at)}</td>
+          </tr>
+        `).join('');
+
+        $('ledger-tbody').innerHTML = ledger.map(l => `
+          <tr class="hover:bg-white/5">
+            <td class="py-2 pr-3 font-mono text-slate-400">${l.id}</td>
+            <td class="py-2 px-3 font-mono text-slate-300">${l.session_id}</td>
+            <td class="py-2 px-3 font-mono">${l.round_id || '-'}</td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-white/10">${l.type}</span></td>
+            <td class="py-2 px-3 font-bold tabular-nums ${l.delta >= 0 ? 'text-emerald-400' : 'text-red-400'}">${l.delta >= 0 ? '+' : ''}${l.delta}</td>
+            <td class="py-2 px-3 font-bold tabular-nums">$${l.balance_after.toLocaleString()}</td>
+            <td class="py-2 pl-3 text-slate-400">${fmtTime(l.created_at)}</td>
+          </tr>
+        `).join('');
+
+        msg.textContent = '已同步 ' + new Date().toLocaleTimeString('zh-CN');
+      } catch (err) {
+        msg.textContent = '错误: ' + err.message;
+      }
+    }
+
+    async function adjustBalance() {
+      const sessionId = $('adj-session').value.trim();
+      const delta = Number($('adj-amount').value);
+      const note = $('adj-note').value.trim() || 'admin_adjust';
+      const out = $('adj-result');
+      if (!sessionId || !Number.isInteger(delta) || delta === 0) {
+        out.className = 'text-xs text-center text-red-400';
+        out.textContent = '请填写正确的 Session ID 和非零整数金额';
+        return;
+      }
+      try {
+        const res = await fetch(`${getBase()}/admin/balance/adjust`, {
+          method: 'POST',
+          headers: getHeaders(),
+          body: JSON.stringify({ sessionId, delta, note })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '调账失败');
+        out.className = 'text-xs text-center text-emerald-400';
+        out.textContent = `调账成功！新余额: $${data.balance.toLocaleString()}`;
+        loadAll();
+      } catch (err) {
+        out.className = 'text-xs text-center text-red-400';
+        out.textContent = err.message;
+      }
+    }
+
+    $('btn-refresh').addEventListener('click', loadAll);
+    $('btn-adjust').addEventListener('click', adjustBalance);
+    window.addEventListener('load', loadAll);
+  </script>
+</body>
+</html>
