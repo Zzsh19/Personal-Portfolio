@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ZSH Gaming - Russian Roulette</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -40,7 +40,6 @@
       cursor: grabbing;
     }
 
-    /* 毛玻璃面板 */
     .glass-panel {
       background: rgba(12, 18, 28, 0.72);
       backdrop-filter: blur(14px);
@@ -49,14 +48,6 @@
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
     }
 
-    .glass-dark {
-      background: rgba(8, 12, 19, 0.82);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    /* 倒计时闪烁 */
     @keyframes pulseRed {
       0%, 100% { color: #ff4d4f; text-shadow: 0 0 16px rgba(255, 77, 79, 0.85); transform: scale(1.06); }
       50% { color: #fca5a5; text-shadow: 0 0 6px rgba(255, 77, 79, 0.3); transform: scale(1); }
@@ -65,7 +56,6 @@
       animation: pulseRed 0.7s infinite;
     }
 
-    /* 中奖弹窗动画 */
     @keyframes winPop {
       0% { transform: translate(-50%, -40%) scale(0.7); opacity: 0; }
       15% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
@@ -77,16 +67,18 @@
       animation: winPop 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* 下注网格按钮 */
     .bet-cell {
       position: relative;
       transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
       cursor: pointer;
     }
-    .bet-cell:hover:not(.bet-locked) {
-      filter: brightness(1.22);
-      z-index: 5;
-      box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.85);
+    /* 仅鼠标设备使用 hover，避免手机点击后高亮残留 */
+    @media (hover: hover) {
+      .bet-cell:hover:not(.bet-locked) {
+        filter: brightness(1.22);
+        z-index: 5;
+        box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.85);
+      }
     }
     .bet-cell:active:not(.bet-locked) {
       transform: scale(0.95);
@@ -106,7 +98,6 @@
       to { filter: brightness(1.45); }
     }
 
-    /* 筹码徽章 */
     .chip-badge {
       position: absolute;
       top: 50%;
@@ -129,7 +120,6 @@
       z-index: 6;
     }
 
-    /* 筹码选择器样式 */
     .chip-btn {
       position: relative;
       width: 44px;
@@ -149,88 +139,205 @@
       box-shadow: 0 8px 18px rgba(250, 204, 21, 0.55), 0 0 0 2px #facc15;
     }
 
-    /* 自定义滚动条（隐藏或极细） */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @media (max-width: 768px) {
-      .chip-btn {
-        width: 38px;
-        height: 38px;
-        font-size: 10px;
+      .chip-badge { min-width: 18px; height: 18px; font-size: 9px; }
+    }
+
+    /* ===== 下注台：同一套按钮，--d 为桌面/横屏位置，--m 为手机竖屏位置 ===== */
+    #canvas-container { touch-action: none; }
+    button, .bet-cell { touch-action: manipulation; }
+    input { user-select: text; -webkit-user-select: text; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #fde047; outline-offset: 2px; }
+    .m-only { display: none; }
+    #bet-table {
+      display: grid;
+      gap: 4px;
+      grid-template-columns: minmax(40px, 0.9fr) repeat(12, minmax(0, 1fr)) minmax(48px, 1fr);
+      grid-template-rows: repeat(3, 40px) 28px 32px;
+    }
+    #bet-table .bet-cell { grid-area: var(--d); min-width: 0; padding: 0; }
+    .bet-cell.covered { box-shadow: inset 0 0 0 2px #fde047; filter: brightness(1.3); }
+    .dock-btn:disabled { opacity: 0.38; cursor: default; }
+    .chip-btn.too-big { opacity: 0.38; }
+    #more-menu { display: none; }
+
+    /* ===== 手机（竖屏或矮屏横屏） ===== */
+    @media (max-width: 767px), (max-height: 500px) {
+      #top-hud {
+        --sl: env(safe-area-inset-left, 0px);
+        --sr: env(safe-area-inset-right, 0px);
+        padding: calc(6px + env(safe-area-inset-top, 0px)) calc(12px + var(--sr)) 6px calc(12px + var(--sl));
+        gap: 4px 10px;
+        align-items: center;
+        background: rgba(8, 13, 21, 0.88);
+        border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+        pointer-events: auto;
       }
-      .chip-badge {
-        min-width: 18px;
-        height: 18px;
-        font-size: 9px;
+      #top-hud .glass-panel {
+        background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0;
+        backdrop-filter: none; -webkit-backdrop-filter: none; max-width: none;
       }
+      #hud-wallet { flex: 1 1 0; }
+      #hud-phase, #hud-phase-main { display: contents !important; }
+      #hud-timer { min-width: 72px !important; }
+      #hud-tools { flex: 1 1 0; justify-content: flex-end; }
+      #hud-history { flex: 1 0 100%; border: 0 !important; padding: 0 !important; min-width: 0; min-height: 24px; }
+      #hud-brand, #hud-brand-line, #hud-session, #hud-lastwin, #hud-auto, #hud-stats,
+      #hud-totalbet, #btn-paypal-withdraw, #btn-lang, #btn-mute, #dock-title { display: none !important; }
+      #ui-countdown { font-size: 24px !important; }
+      #ui-balance { font-size: 16px; }
+      #btn-paypal-deposit { white-space: nowrap; min-height: 44px; min-width: 44px; font-size: 12px !important; }
+      #hud-tools button { width: 44px; height: 44px; }
+      .m-only { display: flex; }
+      .d-only { display: none; }
+
+      #betting-dock {
+        padding: 0 calc(6px + env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) calc(6px + env(safe-area-inset-left, 0px));
+      }
+      #betting-dock > div { padding: 8px; }
+      #dock-controls { flex-wrap: nowrap; }
+      #chip-row { flex-wrap: nowrap; gap: 4px; justify-content: space-between; }
+      #chip-row .chip-btn { width: 44px; height: auto; aspect-ratio: 1; flex: 0 1 44px; min-width: 0; font-size: 11px; }
+      #chip-row .chip-btn.active { transform: translateY(-2px) scale(1.06); }
+      #action-row { gap: 6px; }
+      #action-row button { height: 44px; min-width: 0; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+      #btn-show-table { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-height: 48px; font-size: 14px; }
+      #toast-msg { top: calc(100px + env(safe-area-inset-top, 0px)); width: max-content; max-width: 92vw; }
+      #toast-msg > div { font-size: 13px; }
+
+      /* 小于 16px 的输入框会让 iOS 自动放大页面 */
+      .sheet input { font-size: 16px; min-height: 48px; }
+      .sheet button { min-height: 44px; font-size: 14px; }
+      .sheet [id^="btn-close"] { min-width: 44px; }
+      .sheet.sheet { padding: 0; align-items: flex-end; }
+      .sheet > div {
+        max-width: 480px; margin: 0 auto; max-height: 92vh; max-height: 92dvh; overflow-y: auto;
+        border-radius: 20px 20px 0 0; background: rgb(14, 20, 31);
+        padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      }
+      #more-menu.open { display: flex; }
+      .menu-item {
+        display: flex; align-items: center; justify-content: space-between; width: 100%;
+        min-height: 50px; padding: 0 14px; border-radius: 12px;
+        background: rgba(255, 255, 255, 0.07); color: #f1f5f9; font-size: 15px; font-weight: 700;
+      }
+    }
+
+    @media (max-width: 379px) {
+      #top-hud { column-gap: 6px; }
+      #hud-wallet, #hud-tools { flex: 0 1 auto; }
+      #btn-toggle-table { display: none; }
+      #hud-tools #btn-more { width: 44px; }
+      #action-row { gap: 4px; }
+      #action-row button { padding: 0 2px; font-size: 12px; }
+    }
+
+    /* 竖屏：6 列数字，全部下注项一屏可见 */
+    @media (max-width: 767px) and (min-height: 501px) {
+      #bet-table {
+        --row: clamp(29px, calc((100vh - 390px) / 8), 42px);
+        --row: clamp(29px, calc((100dvh - 390px) / 8), 42px);
+        grid-template-columns: 44px repeat(6, minmax(0, 1fr));
+        grid-template-rows: repeat(8, var(--row));
+      }
+      #bet-table .bet-cell { grid-area: var(--m); font-size: 12px; border-radius: 6px; }
+      #bet-table .num-cell { font-size: 16px; }
+      #bet-table .bet-cell .m-only { flex-direction: column; align-items: center; line-height: 1.15; }
+      #bet-table .m-only small { font-size: 10px; opacity: 0.75; }
+      /* 筹码放在右上角，不遮住数字 */
+      #bet-table .chip-badge { top: -4px; left: auto; right: -3px; transform: none; border-width: 1px; }
+      #dock-controls { flex-direction: column; align-items: stretch; }
+      #action-row button { flex: 1 1 0; }
+      #action-row #btn-spin-dock { flex-grow: 1.7; }
+    }
+
+    /* 横屏：保留传统横向台面，压缩高度 */
+    @media (max-height: 500px) {
+      #top-hud { flex-wrap: nowrap; }
+      #hud-wallet, #hud-tools { flex: 0 0 auto; }
+      #hud-history { flex: 1 1 0; order: 1; }
+      #hud-tools { order: 2; }
+      #hud-timer { flex-direction: row !important; gap: 8px; }
+      #hud-tools button { height: 40px; }
+      #bet-table { grid-template-rows: repeat(3, minmax(26px, 8.4vh)) 26px 28px; gap: 3px; }
+      #bet-table .d-only { display: inline; }
+      #bet-table .m-only { display: none; }
+      #betting-dock > div { padding: 6px; gap: 5px; max-width: none; }
+      #chip-row .chip-btn { width: 40px; flex-basis: 40px; }
+      #action-row button { height: 40px; padding: 0 9px; }
+      #btn-spin-dock { min-width: 84px; }
+      #toast-msg { top: 60px; }
+      #win-banner { top: 50%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .countdown-urgent, .bet-cell.winning-cell { animation: none; }
+      #betting-dock { transition: none; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Three.js 3D 渲染画布容器 -->
   <div id="canvas-container"></div>
 
-  <!-- 顶部状态与统计栏 -->
-  <header class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
-    <!-- 左侧：标题、余额信息与底部会话编号 -->
-    <div class="glass-panel rounded-2xl px-3 py-2 flex flex-col gap-1 pointer-events-auto">
+  <header id="top-hud" class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+    <div id="hud-wallet" class="glass-panel rounded-2xl px-3 py-2 flex flex-col gap-1 pointer-events-auto">
       <div class="flex items-center gap-3 sm:gap-5">
-        <div class="hidden sm:flex flex-col leading-tight">
+        <div id="hud-brand" class="hidden sm:flex flex-col leading-tight">
           <span class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">ZSH Gaming</span>
           <span class="text-sm font-extrabold text-white">Russian Roulette</span>
         </div>
-        <div class="h-7 w-px bg-white/15 hidden sm:block"></div>
+        <div id="hud-brand-line" class="h-7 w-px bg-white/15 hidden sm:block"></div>
         <div class="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm">
-          <div>
-            <div class="text-[10px] text-slate-400" data-i18n="Balance">Balance</div>
-            <div id="ui-balance" class="font-extrabold text-amber-300 tabular-nums">$100</div>
+          <div class="flex items-center gap-1.5">
+            <div>
+              <div class="text-[10px] text-slate-400" data-i18n="Balance">Balance</div>
+              <div id="ui-balance" class="font-extrabold text-amber-300 tabular-nums">$100</div>
+            </div>
+            <button id="btn-paypal-deposit" type="button"
+              class="px-2 py-1 rounded-lg bg-[#0070ba] hover:bg-[#005ea6] text-white text-[10px] sm:text-[11px] font-bold shadow transition active:scale-95">
+              PayPal +
+            </button>
+            <button id="btn-paypal-withdraw" type="button"
+              class="px-2 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-[10px] sm:text-[11px] font-bold shadow transition active:scale-95"
+              data-i18n="Withdraw">
+              Withdraw
+            </button>
           </div>
-          <div>
+          <div id="hud-totalbet">
             <div class="text-[10px] text-slate-400" data-i18n="Total Bet">Total Bet</div>
             <div id="ui-total-bet" class="font-bold text-white tabular-nums">$0</div>
           </div>
-          <div class="hidden xs:block">
+          <div id="hud-lastwin">
             <div class="text-[10px] text-slate-400" data-i18n="Last Win">Last Win</div>
             <div id="ui-last-win" class="font-bold text-emerald-400 tabular-nums">$0</div>
           </div>
         </div>
       </div>
-      <!-- Session ID inside bottom left of title box -->
-      <div class="text-[10px] text-slate-300 leading-none pt-1 border-t border-white/10">
+      <div id="hud-session" class="text-[10px] text-slate-300 leading-none pt-1 border-t border-white/10">
         <span data-i18n="Session">Session</span>
         <span id="ui-session" class="font-mono text-amber-300">…</span>
         <span id="ui-session-note" class="text-slate-400"></span>
       </div>
     </div>
 
-    <!-- Center: Countdown, phase indicator, and history bar -->
-    <div class="glass-panel rounded-2xl px-4 py-1.5 flex flex-col gap-1.5 pointer-events-auto max-w-[95vw] sm:max-w-[440px]">
-      <div class="flex items-center justify-center gap-3">
-        <div class="flex flex-col items-center min-w-[125px]">
+    <div id="hud-phase" class="glass-panel rounded-2xl px-4 py-1.5 flex flex-col gap-1.5 pointer-events-auto max-w-[95vw] sm:max-w-[440px]">
+      <div id="hud-phase-main" class="flex items-center justify-center gap-3">
+        <div id="hud-timer" class="flex flex-col items-center min-w-[125px]">
           <span id="ui-phase-label" class="text-[10px] font-bold tracking-wider text-emerald-400 uppercase" data-i18n="Place Your Bets">Place Your Bets</span>
           <div class="flex items-baseline gap-1.5">
             <span id="ui-countdown" class="text-2xl sm:text-3xl font-black text-white tabular-nums leading-none">25</span>
             <span id="ui-countdown-unit" class="text-[11px] text-slate-400">s</span>
           </div>
         </div>
-        <div class="flex flex-col gap-1">
-          <button id="btn-spin-now" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-bold text-[11px] shadow transition active:scale-95" data-i18n="Spin Now">
-            Spin Now
-          </button>
-          <button id="btn-toggle-auto" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-medium text-[10px] border border-white/15 transition" data-i18n="Pause Auto">
-            Pause Auto
-          </button>
+        <div id="hud-auto" class="flex flex-col gap-1">
+          <button id="btn-spin-now" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-bold text-[11px] shadow transition active:scale-95" data-i18n="Spin Now">Spin Now</button>
+          <button id="btn-toggle-auto" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-medium text-[10px] border border-white/15 transition" data-i18n="Pause Auto">Pause Auto</button>
         </div>
       </div>
-
-      <!-- History Bar inside bottom of countdown box -->
-      <div class="pt-1 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div id="hud-history" class="order-last pt-1 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <span class="text-[10px] text-amber-400 font-bold shrink-0 pr-1 border-r border-white/15" data-i18n="History">History</span>
         <div id="ui-history" class="flex items-center gap-1.5">
           <span class="text-[10px] text-slate-500" data-i18n="Waiting for spin...">Waiting for spin...</span>
@@ -238,9 +345,8 @@
       </div>
     </div>
 
-    <!-- Right: Sound and color distribution -->
-    <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2 pointer-events-auto">
-      <div class="hidden md:flex flex-col gap-1 mr-1">
+    <div id="hud-tools" class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2 pointer-events-auto">
+      <div id="hud-stats" class="hidden md:flex flex-col gap-1 mr-1">
         <div class="flex justify-between text-[9px] font-bold gap-2">
           <span class="text-red-400" id="stat-red">Red 0%</span>
           <span class="text-slate-300" id="stat-black">Blk 0%</span>
@@ -264,10 +370,83 @@
         </svg>
       </button>
       <button id="btn-toggle-table" title="Show/Hide Betting Table" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 border border-white/10 transition text-xs font-bold">
-        T
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 12h18M9 5v14M15 5v14"></path></svg>
+      </button>
+      <button id="btn-more" type="button" class="m-only rounded-xl bg-white/10 items-center justify-center text-slate-200 border border-white/10">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
       </button>
     </div>
   </header>
+
+  <!-- 手机菜单：收纳不常用的操作 -->
+  <div id="more-menu" class="sheet fixed inset-0 z-50 bg-black/70">
+    <div class="glass-panel w-full flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-amber-300" data-i18n="Menu">Menu</h3>
+        <button id="btn-close-menu" type="button" class="text-slate-300 font-bold">✕</button>
+      </div>
+      <button type="button" class="menu-item" data-proxy="btn-toggle-auto"><span data-i18n="Auto Spin">Auto Spin</span><span id="menu-auto" class="text-amber-300"></span></button>
+      <button type="button" class="menu-item" data-proxy="btn-mute"><span data-i18n="Sound">Sound</span><span id="menu-sound" class="text-amber-300"></span></button>
+      <button type="button" class="menu-item" data-proxy="btn-lang"><span data-i18n="Language">Language</span><span id="menu-lang" class="text-amber-300"></span></button>
+      <button type="button" class="menu-item" data-proxy="btn-paypal-withdraw" data-close="1"><span data-i18n="Withdraw">Withdraw</span><span class="text-slate-400">›</span></button>
+      <div class="flex justify-between px-1 pt-2 text-sm text-slate-300"><span data-i18n="Last Win">Last Win</span><span id="menu-last-win" class="font-bold tabular-nums"></span></div>
+      <div class="flex justify-between px-1 text-xs text-slate-400"><span data-i18n="Session">Session</span><span id="menu-session" class="font-mono"></span></div>
+    </div>
+  </div>
+
+  <!-- PayPal Deposit Modal -->
+  <div id="paypal-modal" class="sheet fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="glass-panel w-full max-w-sm rounded-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-amber-300" data-i18n="Add Funds via PayPal">Add Funds via PayPal</h3>
+        <button id="btn-close-paypal" type="button" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <div class="text-[11px] text-slate-300 flex items-center justify-between">
+        <span><span data-i18n="Current Balance">Current Balance</span>: <span id="paypal-current-balance" class="font-bold text-amber-300 tabular-nums">$100</span></span>
+        <span id="paypal-bound-currency" class="font-mono text-slate-400">USD</span>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" data-deposit="10" class="paypal-amt py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-white border border-white/10">$10</button>
+        <button type="button" data-deposit="25" class="paypal-amt py-1.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 text-xs font-bold text-amber-200 border border-amber-400/50">$25</button>
+        <button type="button" data-deposit="50" class="paypal-amt py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-white border border-white/10">$50</button>
+        <button type="button" data-deposit="100" class="paypal-amt py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-white border border-white/10">$100</button>
+      </div>
+      <div>
+        <label class="block text-[10px] text-slate-400 mb-1" data-i18n="Deposit Amount">Deposit Amount</label>
+        <input id="paypal-amount-input" type="number" inputmode="decimal" min="1" max="5000" step="1" value="25"
+          class="w-full rounded-xl bg-slate-900/90 border border-white/15 px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-amber-400" />
+      </div>
+      <div id="paypal-button-container" class="min-h-[45px]"></div>
+      <div id="paypal-sdk-fallback" class="hidden text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5"></div>
+    </div>
+  </div>
+
+  <!-- PayPal Withdraw Modal -->
+  <div id="withdraw-modal" class="sheet fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="glass-panel w-full max-w-sm rounded-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-emerald-300" data-i18n="Withdraw to PayPal">Withdraw to PayPal</h3>
+        <button id="btn-close-withdraw" type="button" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <div class="text-[11px] text-slate-300">
+        <span data-i18n="Available Balance">Available Balance</span>:
+        <span id="withdraw-available-balance" class="font-bold text-amber-300 tabular-nums">$100</span>
+      </div>
+      <div>
+        <label class="block text-[10px] text-slate-400 mb-1" data-i18n="PayPal Email">PayPal Email</label>
+        <input id="withdraw-email-input" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="client@example.com"
+          class="w-full rounded-xl bg-slate-900/90 border border-white/15 px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400" />
+      </div>
+      <div>
+        <label class="block text-[10px] text-slate-400 mb-1" data-i18n="Withdraw Amount">Withdraw Amount</label>
+        <input id="withdraw-amount-input" type="number" inputmode="decimal" min="1" step="1" value="20"
+          class="w-full rounded-xl bg-slate-900/90 border border-white/15 px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-400" />
+      </div>
+      <button id="btn-submit-withdraw" type="button"
+        class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition active:scale-95"
+        data-i18n="Confirm Withdrawal">Confirm Withdrawal</button>
+    </div>
+  </div>
 
   <!-- Winning Result Banner -->
   <div id="win-banner" class="fixed top-[36%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none hidden">
@@ -283,112 +462,131 @@
     </div>
   </div>
 
-  <!-- 轻提示 Toast -->
-  <div id="toast-msg" class="fixed top-28 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-opacity duration-300">
+  <div id="toast-msg" class="fixed top-28 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-300">
     <div class="bg-slate-900/90 text-amber-300 border border-amber-500/40 px-4 py-1.5 rounded-full text-xs font-bold shadow-lg"></div>
   </div>
 
-  <!-- 底部电子触控下注桌面 -->
   <div id="betting-dock" class="fixed bottom-0 left-0 right-0 z-20 p-2 sm:p-3 transition-transform duration-300 ease-out">
     <div class="max-w-5xl mx-auto glass-panel rounded-2xl p-2 sm:p-3 flex flex-col gap-2">
-      <div class="flex items-center justify-between px-1">
+      <div id="dock-title" class="flex items-center justify-between px-1">
         <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold" data-i18n="Betting Table">Betting Table</span>
-        <button id="btn-hide-table" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-amber-300 border border-white/10 transition" data-i18n="Hide Table">
-          Hide Table
-        </button>
+        <button id="btn-hide-table" class="px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-amber-300 border border-white/10 transition" data-i18n="Hide Table">Hide Table</button>
       </div>
-      <!-- 轮盘下注网格区 -->
-      <div class="w-full overflow-x-auto no-scrollbar">
-        <div class="min-w-[600px] sm:min-w-full flex flex-col gap-1">
-          <!-- 内围：0 + 1-36 + 列注(2:1) -->
-          <div class="flex gap-1 items-stretch">
-            <!-- 0 格 -->
-            <div data-bet="straight:0" class="bet-cell w-10 sm:w-12 rounded-l-lg bg-emerald-700 border border-emerald-400/50 flex items-center justify-center font-black text-base text-white">
-              0
-            </div>
-            <!-- 3x12 数字网格 -->
-            <div id="number-grid" class="flex-1 grid grid-cols-12 grid-rows-3 gap-1">
-              <!-- JS 动态生成 1-36 -->
-            </div>
-            <!-- 3 columns (2 to 1) -->
-            <div class="w-12 sm:w-14 flex flex-col gap-1">
-              <div data-bet="col:3" class="bet-cell flex-1 rounded-r-md bg-slate-800/90 border border-amber-500/30 flex items-center justify-center text-[10px] sm:text-xs font-bold text-amber-200" data-i18n="2 to 1">2 to 1</div>
-              <div data-bet="col:2" class="bet-cell flex-1 rounded-r-md bg-slate-800/90 border border-amber-500/30 flex items-center justify-center text-[10px] sm:text-xs font-bold text-amber-200" data-i18n="2 to 1">2 to 1</div>
-              <div data-bet="col:1" class="bet-cell flex-1 rounded-r-md bg-slate-800/90 border border-amber-500/30 flex items-center justify-center text-[10px] sm:text-xs font-bold text-amber-200" data-i18n="2 to 1">2 to 1</div>
-            </div>
-          </div>
-
-          <!-- Outside row 1: Dozens -->
-          <div class="flex gap-1 pl-11 sm:pl-[52px] pr-[52px] sm:pr-[60px]">
-            <div data-bet="dozen:1" class="bet-cell flex-1 h-7 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100" data-i18n="1st 12">1st 12</div>
-            <div data-bet="dozen:2" class="bet-cell flex-1 h-7 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100" data-i18n="2nd 12">2nd 12</div>
-            <div data-bet="dozen:3" class="bet-cell flex-1 h-7 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100" data-i18n="3rd 12">3rd 12</div>
-          </div>
-
-          <!-- Outside row 2: 1-18, Even, Red, Black, Odd, 19-36 -->
-          <div class="flex gap-1 pl-11 sm:pl-[52px] pr-[52px] sm:pr-[60px]">
-            <div data-bet="range:low" class="bet-cell flex-1 h-8 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100">1-18</div>
-            <div data-bet="parity:even" class="bet-cell flex-1 h-8 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100" data-i18n="Even">Even</div>
-            <div data-bet="color:red" class="bet-cell flex-1 h-8 rounded bg-red-700 border border-red-400/50 flex items-center justify-center text-[11px] font-black text-white" data-i18n="Red">Red</div>
-            <div data-bet="color:black" class="bet-cell flex-1 h-8 rounded bg-zinc-900 border border-slate-500/60 flex items-center justify-center text-[11px] font-black text-white" data-i18n="Black">Black</div>
-            <div data-bet="parity:odd" class="bet-cell flex-1 h-8 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100" data-i18n="Odd">Odd</div>
-            <div data-bet="range:high" class="bet-cell flex-1 h-8 rounded bg-slate-800/90 border border-white/15 flex items-center justify-center text-[11px] font-bold text-slate-100">19-36</div>
-          </div>
-        </div>
+      <div id="bet-table">
+        <button type="button" data-bet="straight:0" style="--d:1/1/4/2;--m:7/1/9/2" class="bet-cell num-cell bg-emerald-700 border border-emerald-400/50 font-black text-base text-white rounded flex items-center justify-center">0</button>
+        <!-- 1-36 由 buildNumberGrid() 插入 -->
+        <button type="button" data-bet="col:3" style="--d:1/14;--m:7/6/8/8" class="bet-cell bg-slate-800/90 border border-amber-500/30 text-xs font-bold text-amber-200 rounded flex items-center justify-center"><span class="d-only" data-i18n="2 to 1">2 to 1</span><span class="m-only"><span>3·6…36</span><small data-i18n="2 to 1">2 to 1</small></span></button>
+        <button type="button" data-bet="col:2" style="--d:2/14;--m:7/4/8/6" class="bet-cell bg-slate-800/90 border border-amber-500/30 text-xs font-bold text-amber-200 rounded flex items-center justify-center"><span class="d-only" data-i18n="2 to 1">2 to 1</span><span class="m-only"><span>2·5…35</span><small data-i18n="2 to 1">2 to 1</small></span></button>
+        <button type="button" data-bet="col:1" style="--d:3/14;--m:7/2/8/4" class="bet-cell bg-slate-800/90 border border-amber-500/30 text-xs font-bold text-amber-200 rounded flex items-center justify-center"><span class="d-only" data-i18n="2 to 1">2 to 1</span><span class="m-only"><span>1·4…34</span><small data-i18n="2 to 1">2 to 1</small></span></button>
+        <button type="button" data-bet="dozen:1" style="--d:4/2/5/6;--m:1/1/3/2" class="bet-cell bg-slate-800/90 border border-white/15 text-slate-100 text-[11px] font-bold rounded flex items-center justify-center"><span class="d-only" data-i18n="1st 12">1st 12</span><span class="m-only"><span>1-12</span><small data-i18n="2 to 1">2 to 1</small></span></button>
+        <button type="button" data-bet="dozen:2" style="--d:4/6/5/10;--m:3/1/5/2" class="bet-cell bg-slate-800/90 border border-white/15 text-slate-100 text-[11px] font-bold rounded flex items-center justify-center"><span class="d-only" data-i18n="2nd 12">2nd 12</span><span class="m-only"><span>13-24</span><small data-i18n="2 to 1">2 to 1</small></span></button>
+        <button type="button" data-bet="dozen:3" style="--d:4/10/5/14;--m:5/1/7/2" class="bet-cell bg-slate-800/90 border border-white/15 text-slate-100 text-[11px] font-bold rounded flex items-center justify-center"><span class="d-only" data-i18n="3rd 12">3rd 12</span><span class="m-only"><span>25-36</span><small data-i18n="2 to 1">2 to 1</small></span></button>
+        <button type="button" data-bet="range:low" style="--d:5/2/6/4;--m:8/2" class="bet-cell bg-slate-800/90 border border-white/15 text-slate-100 text-[11px] font-bold rounded flex items-center justify-center">1-18</button>
+        <button type="button" data-bet="parity:even" style="--d:5/4/6/6;--m:8/3" class="bet-cell bg-slate-800/90 border border-white/15 text-slate-100 text-[11px] font-bold rounded flex items-center justify-center"><span data-i18n="Even">Even</span></button>
+        <button type="button" data-bet="color:red" style="--d:5/6/6/8;--m:8/4" class="bet-cell bg-red-700 border border-red-400/50 text-[11px] font-black text-white rounded flex items-center justify-center"><span data-i18n="Red">Red</span></button>
+        <button type="button" data-bet="color:black" style="--d:5/8/6/10;--m:8/5" class="bet-cell bg-zinc-900 border border-slate-500/60 text-[11px] font-black text-white rounded flex items-center justify-center"><span data-i18n="Black">Black</span></button>
+        <button type="button" data-bet="parity:odd" style="--d:5/10/6/12;--m:8/6" class="bet-cell bg-slate-800/90 border border-white/15 text-slate-100 text-[11px] font-bold rounded flex items-center justify-center"><span data-i18n="Odd">Odd</span></button>
+        <button type="button" data-bet="range:high" style="--d:5/12/6/14;--m:8/7" class="bet-cell bg-slate-800/90 border border-white/15 text-slate-100 text-[11px] font-bold rounded flex items-center justify-center">19-36</button>
       </div>
-
-      <!-- Chip Selector and Quick Actions -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
-        <!-- Chip Denominations -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <div id="dock-controls" class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+        <div id="chip-row" class="flex flex-wrap items-center gap-2 sm:gap-3">
           <button class="chip-btn active bg-blue-600 text-white" data-value="1">$1</button>
           <button class="chip-btn bg-emerald-600 text-white" data-value="5">$5</button>
           <button class="chip-btn bg-red-600 text-white" data-value="10">$10</button>
           <button class="chip-btn bg-purple-600 text-white" data-value="25">$25</button>
           <button class="chip-btn bg-amber-500 text-slate-950" data-value="100">$100</button>
           <button class="chip-btn bg-pink-600 text-white" data-value="500">$500</button>
-          <button class="chip-btn bg-slate-950 text-amber-300" data-value="1000">$1000</button>
+          <button class="chip-btn bg-slate-950 text-amber-300" data-value="1000">$1K</button>
         </div>
-
-        <!-- Quick Actions -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
-          <button id="btn-undo" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 border border-white/10 transition active:scale-95" data-i18n="Undo">Undo</button>
-          <button id="btn-clear" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-red-500/30 text-xs font-bold text-slate-200 border border-white/10 transition active:scale-95" data-i18n="Clear">Clear</button>
-          <button id="btn-rebet" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-xs font-bold text-amber-300 border border-amber-400/40 transition active:scale-95" data-i18n="Rebet">Rebet</button>
-          <button id="btn-double" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-xs font-bold text-emerald-300 border border-emerald-400/40 transition active:scale-95" data-i18n="Double">Double</button>
+        <div id="action-row" class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btn-undo" class="dock-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 border border-white/10 transition active:scale-95" data-i18n="Undo">Undo</button>
+          <button id="btn-clear" class="dock-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-red-500/30 text-xs font-bold text-slate-200 border border-white/10 transition active:scale-95" data-i18n="Clear">Clear</button>
+          <button id="btn-rebet" class="dock-btn px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-xs font-bold text-amber-300 border border-amber-400/40 transition active:scale-95" ><span class="d-only" data-i18n="Rebet">Rebet</span><span class="m-only justify-center" data-i18n="Repeat">Repeat</span></button>
+          <button id="btn-double" class="dock-btn px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-xs font-bold text-emerald-300 border border-emerald-400/40 transition active:scale-95" data-i18n="Double">Double</button>
+          <button id="btn-spin-dock" type="button" class="m-only items-center justify-center rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-extrabold shadow active:scale-95"></button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Floating Show Table Button when hidden -->
-  <button id="btn-show-table" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 hidden px-5 py-2.5 rounded-full glass-panel border border-amber-400/60 text-xs font-extrabold text-amber-300 shadow-[0_8px_24px_rgba(0,0,0,0.65)] hover:bg-slate-900/90 transition active:scale-95" data-i18n="Show Betting Table">
-    Show Betting Table
-  </button>
+  <button id="btn-show-table" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 hidden px-5 py-2.5 rounded-full glass-panel border border-amber-400/60 text-xs font-extrabold text-amber-300 shadow-[0_8px_24px_rgba(0,0,0,0.65)] hover:bg-slate-900/90 transition active:scale-95" data-i18n="Show Betting Table">Show Betting Table</button>
 
   <script>
-    /*************************************************************************
-     * 0. 后端 API 配置（替换为你的线上域名或保持 localhost:3000）
-     *************************************************************************/
-    const API_BASE = 'https://shuaihu-laptop.tail142551.ts.net/api';
+    // 本机通过 server.js 打开时走本机后端，否则走 Tailscale 地址
+    const API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? `${location.origin}/api`
+      : 'https://shuaihu-laptop.tail142551.ts.net/api';
     let lastServerResult = null;
     let isSpinRequesting = false;
 
-    /*************************************************************************
-     * 1. 基础数据与欧式单零轮盘配置
-     *************************************************************************/
     const WHEEL_ORDER = [
       0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10,
       5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26
     ];
-    const RED_NUMBERS = new Set([
-      1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36
-    ]);
+    const RED_NUMBERS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
     const NUM_POCKETS = 37;
     const POCKET_ANGLE = (Math.PI * 2) / NUM_POCKETS;
 
-    /* 中英文切换 */
-    const ZH = {"Session": "会话", "(no IP, using local ID)": "（未取到 IP，已使用本地固定 ID）", "Balance": "余额", "Total Bet": "总下注", "Last Win": "上局赢得", "Place Your Bets": "请下注", "No More Bets": "停止下注", "Payouts": "派彩中", "Spinning": "开转中", "s": "秒", "Spin Now": "立即开转", "Pause Auto": "暂停自动", "Resume Auto": "恢复自动", "History": "开奖记录", "Waiting for spin...": "等待开奖…", "Winning Number": "中奖号码", "Green": "绿", "Red": "红", "Black": "黑", "Zero": "零", "Even": "双", "Odd": "单", "No Win": "未中奖", "No Bet Placed": "本局未下注", "Betting Table": "下注台", "Hide Table": "收起下注台", "Show Betting Table": "显示下注台", "2 to 1": "2赔1", "1st 12": "第一组 1-12", "2nd 12": "第二组 13-24", "3rd 12": "第三组 25-36", "Undo": "撤销", "Clear": "清空", "Rebet": "重复下注", "Double": "加倍", "No more bets — please wait for the next round": "已停止下注，请等待下一局", "Insufficient balance": "余额不足", "No previous bet to repeat": "没有可重复的上局下注", "Insufficient balance to rebet": "余额不足，无法重复下注", "Insufficient balance to double": "余额不足，无法加倍", "Toggle Sound": "开关声音", "Show/Hide Betting Table": "显示/隐藏下注台", "3D Electronic Air-Ball Roulette": "3D 电子气动轮盘"};
+    const ZH = {
+      "Session": "会话",
+      "(no IP, using local ID)": "（未取到 IP，已使用本地固定 ID）",
+      "Balance": "余额",
+      "Current Balance": "当前余额",
+      "Available Balance": "可提现余额",
+      "Withdraw": "提款",
+      "Withdraw to PayPal": "提款到 PayPal",
+      "PayPal Email": "PayPal 邮箱",
+      "Withdraw Amount": "提款金额",
+      "Confirm Withdrawal": "确认提款",
+      "Add Funds via PayPal": "通过 PayPal 充值",
+      "Deposit Amount": "充值金额",
+      "Cannot reach the game server.": "无法连接游戏服务器，请确认 server.js 已启动。",
+      "PayPal is not set up on the server.": "服务器尚未配置 PayPal Client ID / Secret。",
+      "PayPal failed to load. Check your network or Client ID.": "PayPal 加载失败，请检查网络或 Client ID。",
+      "Loading PayPal...": "正在加载 PayPal…",
+      "Total Bet": "总下注",
+      "Last Win": "上局赢得",
+      "Place Your Bets": "请下注",
+      "No More Bets": "停止下注",
+      "Payouts": "派彩中",
+      "Spinning": "开转中",
+      "s": "秒",
+      "Spin Now": "立即开转",
+      "Pause Auto": "暂停自动",
+      "Resume Auto": "恢复自动",
+      "History": "开奖记录",
+      "Waiting for spin...": "等待开奖…",
+      "Winning Number": "中奖号码",
+      "Green": "绿", "Red": "红", "Black": "黑", "Zero": "零", "Even": "双", "Odd": "单",
+      "No Win": "未中奖", "No Bet Placed": "本局未下注",
+      "Betting Table": "下注台", "Hide Table": "收起下注台", "Show Betting Table": "显示下注台",
+      "2 to 1": "2赔1", "1st 12": "第一组 1-12", "2nd 12": "第二组 13-24", "3rd 12": "第三组 25-36",
+      "Menu": "菜单", "Auto Spin": "自动开转", "Sound": "声音", "Language": "语言",
+      "On": "开", "Off": "关", "Spin": "开转", "New Round": "下一局", "Repeat": "重复",
+      "Undo": "撤销", "Clear": "清空", "Rebet": "重复下注", "Double": "加倍",
+      "No more bets — please wait for the next round": "已停止下注，请等待下一局",
+      "Insufficient balance": "余额不足",
+      "No previous bet to repeat": "没有可重复的上局下注",
+      "Insufficient balance to rebet": "余额不足，无法重复下注",
+      "Insufficient balance to double": "余额不足，无法加倍",
+      "Toggle Sound": "开关声音", "Show/Hide Betting Table": "显示/隐藏下注台"
+    };
+
+    // 提示消息原本只有中文，英文界面下在这里转换
+    const TOAST_EN = {
+      "正在初始化会话，请稍候...": "Starting your session, please wait...",
+      "无法连接后端服务，请确认 server.js 已启动": "Cannot reach the game server",
+      "请输入有效充值金额 ($1 - $5000)": "Enter an amount from $1 to $5000",
+      "创建订单失败": "Could not create the order", "PayPal 校验失败": "PayPal verification failed",
+      "已取消 PayPal 充值": "PayPal deposit cancelled", "PayPal 支付出错": "PayPal payment error",
+      "请输入 PayPal 邮箱": "Enter your PayPal email", "提款金额无效或余额不足": "Invalid amount or insufficient balance",
+      "提款失败": "Withdrawal failed", "网络错误，提款失败": "Network error, withdrawal failed",
+      "网络错误，下注未成功": "Network error, bet not placed", "开奖请求失败，请检查后端服务": "Spin failed, check the server",
+      "撤销失败": "Undo failed", "网络错误，撤销失败": "Network error, undo failed",
+      "清空失败": "Clear failed", "网络错误，清空失败": "Network error, clear failed"
+    };
+    const compactQuery = window.matchMedia('(max-width: 767px), (max-height: 500px)');
+
     let lang = 'zh';
     try { lang = localStorage.getItem('roulette-lang') || 'zh'; } catch (e) {}
     function t(text) {
@@ -400,731 +598,488 @@
     }
     function applyLang() {
       document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-      document.title = 'ZSH Gaming - Russian Roulette';
       document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
       document.getElementById('btn-mute').title = t('Toggle Sound');
       document.getElementById('btn-toggle-table').title = t('Show/Hide Betting Table');
+      ['btn-mute', 'btn-toggle-table'].forEach((id) => { const b = document.getElementById(id); b.setAttribute('aria-label', b.title); });
+      document.getElementById('btn-more').setAttribute('aria-label', t('Menu'));
       document.getElementById('btn-lang').textContent = lang === 'zh' ? 'EN' : '中文';
       updateUI();
     }
 
-    /* 固定使用公网 IP 的哈希作为会话编号（刷新网页不会变化；若未取到 IP 则回退到本地固定 ID 的哈希） */
-    /* 固定使用公网 IPv6（或回退到 IPv4）的哈希作为会话编号；若未取到 IP 则回退到本地固定 ID 的哈希 */
-let currentSession = null; // { id, openedAt, ip }
+    let currentSession = null;
+    let paypalConfig = null;
+    let loadedPaypalKey = '';
+    let paypalButtonsRendered = false;
+    let paypalLoading = null;
 
-function normalizeIp(ip) {
-  return String(ip || '').trim().toLowerCase();
-}
-
-async function hashSessionSource(source) {
-  const normalized = normalizeIp(source);
-  if (window.crypto && crypto.subtle) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
-    return Array.from(new Uint8Array(buf).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
-  }
-  let h = 0xcbf29ce484222325n;
-  for (const c of normalized) h = BigInt.asUintN(64, (h ^ BigInt(c.charCodeAt(0))) * 0x100000001b3n);
-  return h.toString(16).padStart(16, '0');
-}
-
-async function createSession() {
-  const openedAt = new Date().toISOString();
-  let ip = '';
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), 4000);
-  try {
-    // api64.ipify.org returns IPv6 when available, otherwise IPv4
-    const res = await fetch('https://api64.ipify.org?format=json', { signal: abort.signal, cache: 'no-store' });
-    if (res.ok) ip = normalizeIp((await res.json()).ip || '');
-  } catch (e) {}
-  clearTimeout(timer);
-
-  let source = ip;
-  if (!source) {
-    try { source = localStorage.getItem('roulette-fallback-session') || ''; } catch (e) {}
-    if (!source) {
-      source = 'local-' + Math.random().toString(36).slice(2, 10);
-      try { localStorage.setItem('roulette-fallback-session', source); } catch (e) {}
+    function normalizeIp(ip) {
+      return String(ip || '').trim().toLowerCase();
     }
-  }
-  const id = await hashSessionSource(source);
-  currentSession = { id, openedAt, ip };
-  document.getElementById('ui-session').textContent = id;
-  if (!ip) setText(document.getElementById('ui-session-note'), '(no IP, using local ID)');
 
-  // 与后端同步用户余额与历史记录
-  try {
-    const syncRes = await fetch(`${API_BASE}/session`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId: id })
-    });
-    if (syncRes.ok) {
-      const data = await syncRes.json();
-      balance = data.balance;
-      historyNumbers = data.history || [];
-      updateUI();
+    async function hashSessionSource(source) {
+      const normalized = normalizeIp(source);
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
+        return Array.from(new Uint8Array(buf).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 0xcbf29ce484222325n;
+      for (const c of normalized) h = BigInt.asUintN(64, (h ^ BigInt(c.charCodeAt(0))) * 0x100000001b3n);
+      return h.toString(16).padStart(16, '0');
     }
-  } catch (e) {
-    showToast('无法连接后端服务，请确认 server.js 已启动');
-  }
-}
+
+    // 多处同时调用时共用同一次加载，避免重复插入 SDK
+    function loadPaypalForSession(sessionId) {
+      if (!paypalLoading) {
+        paypalLoading = fetchPaypalSdk(sessionId)
+          .catch(() => {})
+          .finally(() => { paypalLoading = null; });
+      }
+      return paypalLoading;
+    }
+
+    async function fetchPaypalSdk(sessionId) {
+      const depositBtn = document.getElementById('btn-paypal-deposit');
+      try {
+        const res = await fetch(`${API_BASE}/payments/paypal/config?sessionId=${encodeURIComponent(sessionId)}`);
+        if (!res.ok) throw new Error('config failed');
+        paypalConfig = await res.json();
+      } catch (e) {
+        paypalConfig = null;
+        depositBtn.classList.add('opacity-60');
+        return;
+      }
+
+      document.getElementById('paypal-bound-currency').textContent = paypalConfig.currency || 'USD';
+      if (!paypalConfig.enabled || !paypalConfig.clientId) {
+        depositBtn.classList.add('opacity-60');
+        return;
+      }
+      depositBtn.classList.remove('opacity-60');
+
+      const currency = paypalConfig.currency || 'USD';
+      const key = `${paypalConfig.clientId}:${currency}`;
+      if (loadedPaypalKey === key && window.paypal?.Buttons) return;
+
+      document.querySelectorAll('script[data-paypal-sdk="1"]').forEach((s) => s.remove());
+      document.getElementById('paypal-button-container').innerHTML = '';
+      paypalButtonsRendered = false;
+      delete window.paypal;
+
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(paypalConfig.clientId)}&currency=${encodeURIComponent(currency)}`;
+        script.async = true;
+        script.dataset.paypalSdk = '1';
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+
+      loadedPaypalKey = key;
+    }
+
+    async function createSession() {
+      const openedAt = new Date().toISOString();
+      let ip = '';
+      const abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), 4000);
+      try {
+        const res = await fetch('https://api64.ipify.org?format=json', { signal: abort.signal, cache: 'no-store' });
+        if (res.ok) ip = normalizeIp((await res.json()).ip || '');
+      } catch (e) {}
+      clearTimeout(timer);
+
+      let source = ip;
+      if (!source) {
+        try { source = localStorage.getItem('roulette-fallback-session') || ''; } catch (e) {}
+        if (!source) {
+          source = 'local-' + Math.random().toString(36).slice(2, 10);
+          try { localStorage.setItem('roulette-fallback-session', source); } catch (e) {}
+        }
+      }
+      const id = await hashSessionSource(source);
+      currentSession = { id, openedAt, ip };
+      document.getElementById('ui-session').textContent = id;
+      if (!ip) setText(document.getElementById('ui-session-note'), '(no IP, using local ID)');
+
+      try {
+        const syncRes = await fetch(`${API_BASE}/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: id })
+        });
+        if (syncRes.ok) {
+          const data = await syncRes.json();
+          balance = data.balance;
+          historyNumbers = data.history || [];
+          // 恢复刷新页面前尚未开奖的下注
+          (data.bets || []).forEach((b) => {
+            currentBets[b.key] = (currentBets[b.key] || 0) + b.amount;
+            betHistoryStack.push({ key: b.key, amount: b.amount });
+          });
+          if (data.paypalEmail) {
+            document.getElementById('withdraw-email-input').value = data.paypalEmail;
+          }
+          updateUI();
+        }
+      } catch (e) {
+        showToast('无法连接后端服务，请确认 server.js 已启动');
+      }
+
+      await loadPaypalForSession(id);
+    }
 
     function getNumberColor(num) {
       if (num === 0) return 'green';
       return RED_NUMBERS.has(num) ? 'red' : 'black';
     }
-
     function getColorLabel(color) {
       if (color === 'green') return 'Green';
       return color === 'red' ? 'Red' : 'Black';
     }
 
-    /*************************************************************************
-     * 2. Web Audio API 纯代码合成音效
-     *************************************************************************/
     class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.muted = false;
-      }
+      constructor() { this.ctx = null; this.muted = false; }
       init() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) this.ctx = new AudioCtx();
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       }
       playChip() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-        const t = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(1400, t);
-        osc.frequency.exponentialRampToValueAtTime(420, t + 0.06);
-        gain.gain.setValueAtTime(0.16, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.065);
+        if (this.muted) return; this.init(); if (!this.ctx) return;
+        const t = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(1400, t); osc.frequency.exponentialRampToValueAtTime(420, t + 0.06);
+        gain.gain.setValueAtTime(0.16, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+        osc.connect(gain); gain.connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.065);
       }
       playTick(urgent = false) {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-        const t = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(urgent ? 980 : 620, t);
-        gain.gain.setValueAtTime(urgent ? 0.14 : 0.07, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.09);
+        if (this.muted) return; this.init(); if (!this.ctx) return;
+        const t = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(urgent ? 980 : 620, t);
+        gain.gain.setValueAtTime(urgent ? 0.14 : 0.07, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+        osc.connect(gain); gain.connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.09);
       }
       playNoMoreBets() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
+        if (this.muted) return; this.init(); if (!this.ctx) return;
         const t = this.ctx.currentTime;
         [523.25, 392.0].forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, t + idx * 0.14);
-          gain.gain.setValueAtTime(0.18, t + idx * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.14 + 0.28);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t + idx * 0.14);
-          osc.stop(t + idx * 0.14 + 0.3);
+          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t + idx * 0.14);
+          gain.gain.setValueAtTime(0.18, t + idx * 0.14); gain.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.14 + 0.28);
+          osc.connect(gain); gain.connect(this.ctx.destination); osc.start(t + idx * 0.14); osc.stop(t + idx * 0.14 + 0.3);
         });
       }
       playBallClack(strength = 1) {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-        const t = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'square';
-        const baseFreq = 1800 + Math.random() * 900;
-        osc.frequency.setValueAtTime(baseFreq, t);
-        osc.frequency.exponentialRampToValueAtTime(480, t + 0.035);
-        gain.gain.setValueAtTime(0.05 * Math.min(1.5, strength), t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.045);
+        if (this.muted) return; this.init(); if (!this.ctx) return;
+        const t = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'square'; osc.frequency.setValueAtTime(1800 + Math.random() * 900, t); osc.frequency.exponentialRampToValueAtTime(480, t + 0.035);
+        gain.gain.setValueAtTime(0.05 * Math.min(1.5, strength), t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+        osc.connect(gain); gain.connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.045);
       }
       playWin() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
+        if (this.muted) return; this.init(); if (!this.ctx) return;
         const t = this.ctx.currentTime;
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((freq, i) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, t + i * 0.09);
-          gain.gain.setValueAtTime(0.18, t + i * 0.09);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.45);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t + i * 0.09);
-          osc.stop(t + i * 0.09 + 0.48);
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t + i * 0.09);
+          gain.gain.setValueAtTime(0.18, t + i * 0.09); gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.45);
+          osc.connect(gain); gain.connect(this.ctx.destination); osc.start(t + i * 0.09); osc.stop(t + i * 0.09 + 0.48);
         });
       }
     }
     const sound = new SoundEngine();
 
-    /*************************************************************************
-     * 3. Canvas 2D 动态纹理生成（无外部图片依赖）
-     *************************************************************************/
     function createWoodTexture() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 512;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#3b2113';
-      ctx.fillRect(0, 0, 512, 512);
+      const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d'); ctx.fillStyle = '#3b2113'; ctx.fillRect(0, 0, 512, 512);
       for (let i = 0; i < 160; i++) {
         ctx.strokeStyle = i % 2 === 0 ? 'rgba(92, 52, 28, 0.35)' : 'rgba(28, 14, 7, 0.35)';
-        ctx.lineWidth = 2 + Math.random() * 6;
-        ctx.beginPath();
-        const y = Math.random() * 512;
-        ctx.moveTo(0, y);
-        ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 28, 340, y + (Math.random() - 0.5) * 28, 512, y);
-        ctx.stroke();
+        ctx.lineWidth = 2 + Math.random() * 6; ctx.beginPath();
+        const y = Math.random() * 512; ctx.moveTo(0, y);
+        ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 28, 340, y + (Math.random() - 0.5) * 28, 512, y); ctx.stroke();
       }
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 3);
-      return tex;
+      const tex = new THREE.CanvasTexture(canvas); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 3); return tex;
     }
 
     function createWheelRotorTexture() {
-      const size = 2048;
-      const cx = size / 2;
-      const cy = size / 2;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-
-      ctx.fillStyle = '#11161d';
-      ctx.fillRect(0, 0, size, size);
-
-      const numberRingOuter = size * 0.48;
-      const numberRingInner = size * 0.36;
-      const pocketOuter = size * 0.36;
-      const pocketInner = size * 0.27;
-
+      const size = 2048, cx = size / 2, cy = size / 2;
+      const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d'); ctx.fillStyle = '#11161d'; ctx.fillRect(0, 0, size, size);
+      const numberRingOuter = size * 0.48, numberRingInner = size * 0.36, pocketOuter = size * 0.36, pocketInner = size * 0.27;
       for (let i = 0; i < NUM_POCKETS; i++) {
-        const num = WHEEL_ORDER[i];
-        const color = getNumberColor(num);
-        const startA = i * POCKET_ANGLE - POCKET_ANGLE / 2;
-        const endA = startA + POCKET_ANGLE;
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, numberRingOuter, startA, endA);
-        ctx.arc(cx, cy, numberRingInner, endA, startA, true);
-        ctx.closePath();
-        ctx.fillStyle = color === 'green' ? '#0f8a4b' : color === 'red' ? '#b91c1c' : '#14171c';
-        ctx.fill();
-        ctx.strokeStyle = '#d4af37';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, pocketOuter, startA, endA);
-        ctx.arc(cx, cy, pocketInner, endA, startA, true);
-        ctx.closePath();
-        ctx.fillStyle = color === 'green' ? '#0a5e33' : color === 'red' ? '#7f1d1d' : '#0b0e12';
-        ctx.fill();
-        ctx.strokeStyle = '#eab308';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        ctx.save();
-        const midA = i * POCKET_ANGLE;
+        const num = WHEEL_ORDER[i], color = getNumberColor(num), startA = i * POCKET_ANGLE - POCKET_ANGLE / 2, endA = startA + POCKET_ANGLE;
+        ctx.beginPath(); ctx.arc(cx, cy, numberRingOuter, startA, endA); ctx.arc(cx, cy, numberRingInner, endA, startA, true); ctx.closePath();
+        ctx.fillStyle = color === 'green' ? '#0f8a4b' : color === 'red' ? '#b91c1c' : '#14171c'; ctx.fill(); ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, pocketOuter, startA, endA); ctx.arc(cx, cy, pocketInner, endA, startA, true); ctx.closePath();
+        ctx.fillStyle = color === 'green' ? '#0a5e33' : color === 'red' ? '#7f1d1d' : '#0b0e12'; ctx.fill(); ctx.strokeStyle = '#eab308'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.save(); const midA = i * POCKET_ANGLE;
         ctx.translate(cx + Math.cos(midA) * (size * 0.42), cy + Math.sin(midA) * (size * 0.42));
-        ctx.rotate(midA + Math.PI / 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 58px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(num), 0, 0);
-        ctx.restore();
+        ctx.rotate(midA + Math.PI / 2); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 58px Inter, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(num), 0, 0); ctx.restore();
       }
-
       [numberRingOuter, numberRingInner, pocketInner].forEach((r) => {
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 6;
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6; ctx.stroke();
       });
-
       const grad = ctx.createRadialGradient(cx, cy, size * 0.04, cx, cy, pocketInner);
-      grad.addColorStop(0, '#4a2916');
-      grad.addColorStop(0.7, '#2d180c');
-      grad.addColorStop(1, '#1a0e07');
-      ctx.beginPath();
-      ctx.arc(cx, cy, pocketInner - 2, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.anisotropy = 8;
-      return tex;
+      grad.addColorStop(0, '#4a2916'); grad.addColorStop(0.7, '#2d180c'); grad.addColorStop(1, '#1a0e07');
+      ctx.beginPath(); ctx.arc(cx, cy, pocketInner - 2, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+      const tex = new THREE.CanvasTexture(canvas); tex.anisotropy = 8; return tex;
     }
 
-    /*************************************************************************
-     * 4. Three.js 3D 场景与气动轮盘建模
-     *************************************************************************/
     let scene, camera, renderer, wheelGroup, ballMesh, highlightRing;
     let clock = new THREE.Clock();
-
-    let cameraOrbitAngle = 0;
-    let cameraTargetTilt = 0.72;
-    let isDragging = false;
-    let prevPointerX = 0;
-    let prevPointerY = 0;
-    let cameraZoomOffset = 0;
-
-    let wheelSpeed = 0.42;
-    let ballState = 'hidden';
-    let ballAngle = 0;
-    let ballAngularVel = 0;
-    let ballRadius = 5.25;
-    let ballHeight = 0.95;
-    let ballSpinTime = 0;
-    let ballTotalDuration = 6.2;
-    let targetNumber = 0;
-    let targetPocketIndex = 0;
-    let lastClackBucket = -1;
-    let drop = null;
-    const BALL_REST_Y = 0.515;
-    const BALL_CLEAR_Y = 0.72;
+    let cameraOrbitAngle = 0, cameraTargetTilt = 0.72, isDragging = false, prevPointerX = 0, prevPointerY = 0, cameraZoomOffset = 0;
+    let wheelSpeed = 0.42, ballState = 'hidden', ballAngle = 0, ballAngularVel = 0, ballRadius = 5.25, ballHeight = 0.95;
+    let ballSpinTime = 0, ballTotalDuration = 6.2, targetNumber = 0, targetPocketIndex = 0, lastClackBucket = -1, drop = null;
+    const BALL_REST_Y = 0.515, BALL_CLEAR_Y = 0.72;
 
     function initThree() {
       const container = document.getElementById('canvas-container');
-      scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x070a0f, 0.032);
-
+      scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x070a0f, 0.032);
       camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, compactQuery.matches ? 1.5 : 2)); // 手机降低像素量，省电更流畅
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
       container.appendChild(renderer.domElement);
 
-      const ambient = new THREE.AmbientLight(0xdbeafe, 0.48);
-      scene.add(ambient);
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.48));
+      const topSpot = new THREE.SpotLight(0xfff4d6, 1.55); topSpot.position.set(2, 16, 4); topSpot.angle = Math.PI / 3.8; topSpot.penumbra = 0.65; topSpot.castShadow = true; scene.add(topSpot);
+      const rimLight1 = new THREE.DirectionalLight(0x38bdf8, 0.45); rimLight1.position.set(-10, 6, -8); scene.add(rimLight1);
+      const rimLight2 = new THREE.DirectionalLight(0xfbbf24, 0.55); rimLight2.position.set(10, 5, -6); scene.add(rimLight2);
 
-      const topSpot = new THREE.SpotLight(0xfff4d6, 1.55);
-      topSpot.position.set(2, 16, 4);
-      topSpot.angle = Math.PI / 3.8;
-      topSpot.penumbra = 0.65;
-      topSpot.castShadow = true;
-      topSpot.shadow.mapSize.width = 1024;
-      topSpot.shadow.mapSize.height = 1024;
-      scene.add(topSpot);
+      const tableMesh = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 0.4, 64), new THREE.MeshStandardMaterial({ color: 0x0b261d, roughness: 0.92, metalness: 0.05 }));
+      tableMesh.position.y = -1.2; tableMesh.scale.set(5, 1, 5); tableMesh.receiveShadow = true; scene.add(tableMesh);
 
-      const rimLight1 = new THREE.DirectionalLight(0x38bdf8, 0.45);
-      rimLight1.position.set(-10, 6, -8);
-      scene.add(rimLight1);
+      const woodMat = new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.35, metalness: 0.12 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.22, metalness: 0.92 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.15, metalness: 0.96 });
+      const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.78 });
 
-      const rimLight2 = new THREE.DirectionalLight(0xfbbf24, 0.55);
-      rimLight2.position.set(10, 5, -6);
-      scene.add(rimLight2);
-
-      const tableGeo = new THREE.CylinderGeometry(18, 18, 0.4, 64);
-      const tableMat = new THREE.MeshStandardMaterial({
-        color: 0x0b261d,
-        roughness: 0.92,
-        metalness: 0.05
-      });
-      const tableMesh = new THREE.Mesh(tableGeo, tableMat);
-      tableMesh.position.y = -1.2;
-      tableMesh.receiveShadow = true;
-      scene.add(tableMesh);
-
-      const woodTex = createWoodTexture();
-      const woodMat = new THREE.MeshStandardMaterial({
-        map: woodTex,
-        roughness: 0.35,
-        metalness: 0.12
-      });
-      const goldMat = new THREE.MeshStandardMaterial({
-        color: 0xd4af37,
-        roughness: 0.22,
-        metalness: 0.92
-      });
-      const chromeMat = new THREE.MeshStandardMaterial({
-        color: 0xe2e8f0,
-        roughness: 0.15,
-        metalness: 0.96
-      });
-      const darkMetalMat = new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        roughness: 0.38,
-        metalness: 0.78
-      });
-
-      const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.8, 1.3, 64), woodMat);
-      baseMesh.position.y = -0.35;
-      baseMesh.receiveShadow = true;
-      baseMesh.castShadow = true;
-      scene.add(baseMesh);
-
-      const outerTrim = new THREE.Mesh(new THREE.TorusGeometry(6.25, 0.18, 16, 72), goldMat);
-      outerTrim.rotation.x = Math.PI / 2;
-      outerTrim.position.y = 0.32;
-      scene.add(outerTrim);
-
-      const trackGeo = new THREE.TorusGeometry(5.55, 0.72, 20, 72);
-      const trackMesh = new THREE.Mesh(trackGeo, woodMat);
-      trackMesh.rotation.x = Math.PI / 2;
-      trackMesh.position.y = 0.32;
-      trackMesh.scale.set(1, 1, 0.65);
-      trackMesh.receiveShadow = true;
-      scene.add(trackMesh);
-
-      const metalRail = new THREE.Mesh(new THREE.TorusGeometry(4.95, 0.08, 12, 72), darkMetalMat);
-      metalRail.rotation.x = Math.PI / 2;
-      metalRail.position.y = 0.45;
-      scene.add(metalRail);
+      const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.8, 1.3, 64), woodMat); baseMesh.position.y = -0.35; baseMesh.receiveShadow = true; baseMesh.castShadow = true; scene.add(baseMesh);
+      const outerTrim = new THREE.Mesh(new THREE.TorusGeometry(6.25, 0.18, 16, 72), goldMat); outerTrim.rotation.x = Math.PI / 2; outerTrim.position.y = 0.32; scene.add(outerTrim);
+      const trackMesh = new THREE.Mesh(new THREE.TorusGeometry(5.55, 0.72, 20, 72), woodMat); trackMesh.rotation.x = Math.PI / 2; trackMesh.position.y = 0.32; trackMesh.scale.set(1, 1, 0.65); trackMesh.receiveShadow = true; scene.add(trackMesh);
+      const metalRail = new THREE.Mesh(new THREE.TorusGeometry(4.95, 0.08, 12, 72), darkMetalMat); metalRail.rotation.x = Math.PI / 2; metalRail.position.y = 0.45; scene.add(metalRail);
 
       const deflectorGeo = new THREE.OctahedronGeometry(0.16, 0);
       for (let i = 0; i < 8; i++) {
         const angle = (i / 8) * Math.PI * 2;
         const def = new THREE.Mesh(deflectorGeo, chromeMat);
         def.position.set(Math.cos(angle) * 4.98, 0.56, Math.sin(angle) * 4.98);
-        def.scale.set(1.5, 0.6, 0.8);
-        def.rotation.y = -angle;
-        scene.add(def);
+        def.scale.set(1.5, 0.6, 0.8); def.rotation.y = -angle; scene.add(def);
       }
 
-      wheelGroup = new THREE.Group();
-      scene.add(wheelGroup);
-
-      const rotorBase = new THREE.Mesh(
-        new THREE.CylinderGeometry(4.85, 4.85, 0.16, 74),
-        darkMetalMat
-      );
-      rotorBase.position.y = 0.24;
-      rotorBase.receiveShadow = true;
-      wheelGroup.add(rotorBase);
-
-      const rotorTex = createWheelRotorTexture();
-      const rotorFaceGeo = new THREE.CircleGeometry(4.85, 74);
-      const rotorFaceMat = new THREE.MeshStandardMaterial({
-        map: rotorTex,
-        roughness: 0.32,
-        metalness: 0.22
-      });
-      const rotorFaceMesh = new THREE.Mesh(rotorFaceGeo, rotorFaceMat);
-      rotorFaceMesh.rotation.x = -Math.PI / 2;
-      rotorFaceMesh.position.y = 0.325;
-      rotorFaceMesh.receiveShadow = true;
-      wheelGroup.add(rotorFaceMesh);
+      wheelGroup = new THREE.Group(); scene.add(wheelGroup);
+      const rotorBase = new THREE.Mesh(new THREE.CylinderGeometry(4.85, 4.85, 0.16, 74), darkMetalMat); rotorBase.position.y = 0.24; rotorBase.receiveShadow = true; wheelGroup.add(rotorBase);
+      const rotorFaceMesh = new THREE.Mesh(new THREE.CircleGeometry(4.85, 74), new THREE.MeshStandardMaterial({ map: createWheelRotorTexture(), roughness: 0.32, metalness: 0.22 }));
+      rotorFaceMesh.rotation.x = -Math.PI / 2; rotorFaceMesh.position.y = 0.325; rotorFaceMesh.receiveShadow = true; wheelGroup.add(rotorFaceMesh);
 
       const fretGeo = new THREE.BoxGeometry(0.03, 0.18, 0.78);
       for (let i = 0; i < NUM_POCKETS; i++) {
-        const angle = i * POCKET_ANGLE + POCKET_ANGLE / 2;
-        const fret = new THREE.Mesh(fretGeo, goldMat);
-        const r = 3.12;
-        fret.position.set(Math.cos(angle) * r, 0.39, Math.sin(angle) * r);
-        fret.rotation.y = -angle + Math.PI / 2;
-        wheelGroup.add(fret);
+        const angle = i * POCKET_ANGLE + POCKET_ANGLE / 2, fret = new THREE.Mesh(fretGeo, goldMat), r = 3.12;
+        fret.position.set(Math.cos(angle) * r, 0.39, Math.sin(angle) * r); fret.rotation.y = -angle + Math.PI / 2; wheelGroup.add(fret);
       }
 
-      const hlGeo = new THREE.RingGeometry(0.2, 0.36, 24);
-      const hlMat = new THREE.MeshBasicMaterial({
-        color: 0xfde047,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.9
-      });
-      highlightRing = new THREE.Mesh(hlGeo, hlMat);
-      highlightRing.rotation.x = -Math.PI / 2;
-      highlightRing.position.y = 0.34;
-      highlightRing.visible = false;
-      wheelGroup.add(highlightRing);
+      highlightRing = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.36, 24), new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+      highlightRing.rotation.x = -Math.PI / 2; highlightRing.position.y = 0.34; highlightRing.visible = false; wheelGroup.add(highlightRing);
 
-      const coneMesh = new THREE.Mesh(new THREE.ConeGeometry(2.5, 0.95, 48), woodMat);
-      coneMesh.position.y = 0.72;
-      coneMesh.castShadow = true;
-      wheelGroup.add(coneMesh);
-
-      const turretCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 0.85, 32), chromeMat);
-      turretCenter.position.y = 1.2;
-      turretCenter.castShadow = true;
-      wheelGroup.add(turretCenter);
-
-      const turretCap = new THREE.Mesh(new THREE.SphereGeometry(0.4, 24, 16), goldMat);
-      turretCap.position.y = 1.65;
-      wheelGroup.add(turretCap);
+      const coneMesh = new THREE.Mesh(new THREE.ConeGeometry(2.5, 0.95, 48), woodMat); coneMesh.position.y = 0.72; coneMesh.castShadow = true; wheelGroup.add(coneMesh);
+      const turretCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 0.85, 32), chromeMat); turretCenter.position.y = 1.2; turretCenter.castShadow = true; wheelGroup.add(turretCenter);
+      const turretCap = new THREE.Mesh(new THREE.SphereGeometry(0.4, 24, 16), goldMat); turretCap.position.y = 1.65; wheelGroup.add(turretCap);
 
       for (let i = 0; i < 4; i++) {
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.85, 16), chromeMat);
-        arm.rotation.z = Math.PI / 2;
-        arm.rotation.y = (i * Math.PI) / 2;
-        arm.position.y = 1.32;
-        wheelGroup.add(arm);
-
-        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), goldMat);
-        const a = (i * Math.PI) / 2;
-        knob.position.set(Math.cos(a) * 0.92, 1.32, Math.sin(a) * 0.92);
-        wheelGroup.add(knob);
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.85, 16), chromeMat); arm.rotation.z = Math.PI / 2; arm.rotation.y = (i * Math.PI) / 2; arm.position.y = 1.32; wheelGroup.add(arm);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), goldMat); const a = (i * Math.PI) / 2; knob.position.set(Math.cos(a) * 0.92, 1.32, Math.sin(a) * 0.92); wheelGroup.add(knob);
       }
 
-      const ballGeo = new THREE.SphereGeometry(0.19, 28, 28);
-      const ballMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: 0.08,
-        metalness: 0.15,
-        emissive: 0x334155,
-        emissiveIntensity: 0.25
-      });
-      ballMesh = new THREE.Mesh(ballGeo, ballMat);
-      ballMesh.castShadow = true;
-      ballMesh.visible = false;
-      scene.add(ballMesh);
+      ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.19, 28, 28), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0.15, emissive: 0x334155, emissiveIntensity: 0.25 }));
+      ballMesh.castShadow = true; ballMesh.visible = false; scene.add(ballMesh);
 
-      const domeGeo = new THREE.SphereGeometry(5.85, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.43);
-      const domeMat = new THREE.MeshPhysicalMaterial({
-        color: 0xe0f2fe,
-        transparent: true,
-        opacity: 0.11,
-        roughness: 0.06,
-        metalness: 0.1,
-        reflectivity: 0.9,
-        depthWrite: false
-      });
-      const domeMesh = new THREE.Mesh(domeGeo, domeMat);
-      domeMesh.position.y = -0.75;
-      scene.add(domeMesh);
+      const domeMesh = new THREE.Mesh(new THREE.SphereGeometry(5.85, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.43), new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.11, roughness: 0.06, metalness: 0.1, reflectivity: 0.9, depthWrite: false }));
+      domeMesh.position.y = -0.75; scene.add(domeMesh);
 
-      container.addEventListener('pointerdown', (e) => {
-        isDragging = true;
-        prevPointerX = e.clientX;
-        prevPointerY = e.clientY;
-      });
+      container.addEventListener('pointerdown', (e) => { isDragging = true; prevPointerX = e.clientX; prevPointerY = e.clientY; });
       window.addEventListener('pointermove', (e) => {
         if (!isDragging) return;
-        const dx = e.clientX - prevPointerX;
-        const dy = e.clientY - prevPointerY;
-        prevPointerX = e.clientX;
-        prevPointerY = e.clientY;
-        cameraOrbitAngle -= dx * 0.0055;
-        cameraTargetTilt = Math.max(0.45, Math.min(1.22, cameraTargetTilt + dy * 0.004));
+        cameraOrbitAngle -= (e.clientX - prevPointerX) * 0.0055;
+        cameraTargetTilt = Math.max(0.45, Math.min(1.22, cameraTargetTilt + (e.clientY - prevPointerY) * 0.004));
+        prevPointerX = e.clientX; prevPointerY = e.clientY;
       });
-      window.addEventListener('pointerup', () => { isDragging = false; });
-
-      window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-
+      ['pointerup', 'pointercancel', 'blur'].forEach((ev) => window.addEventListener(ev, () => { isDragging = false; }));
+      window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); measureStage(); });
+      new ResizeObserver(measureStage).observe(document.getElementById('top-hud'));
+      new ResizeObserver(measureStage).observe(document.getElementById('betting-dock'));
       animate();
     }
 
+    // 手机上让整个转盘落在顶栏和下注台之间的空白区域
+    let stage = null, viewShift = 0, fitDist = 0;
+    function measureStage() {
+      if (!compactQuery.matches) { stage = null; return; }
+      const top = document.getElementById('top-hud').offsetHeight;
+      const bottom = window.innerHeight - (tableVisible ? document.getElementById('betting-dock').offsetHeight : 76);
+      stage = { mid: (top + bottom) / 2, height: Math.max(90, bottom - top) };
+    }
+    function placeCompactCamera(dt) {
+      const W = window.innerWidth, H = window.innerHeight, tan = Math.tan((camera.fov * Math.PI) / 360);
+      const halfH = 6.9 * Math.sin(cameraTargetTilt) + 1.2;
+      const want = Math.max(7.1 / (tan * W / H), halfH / (tan * stage.height / H)) * (1 + cameraZoomOffset * 0.035);
+      const k = fitDist ? Math.min(1, dt * 5) : 1;
+      fitDist += (want - fitDist) * k;
+      viewShift += (H / 2 - stage.mid - viewShift) * k;
+      camera.position.set(
+        Math.sin(cameraOrbitAngle) * Math.cos(cameraTargetTilt) * fitDist,
+        Math.sin(cameraTargetTilt) * fitDist,
+        Math.cos(cameraOrbitAngle) * Math.cos(cameraTargetTilt) * fitDist
+      );
+      camera.lookAt(0, 0, 0);
+      camera.setViewOffset(W, H, 0, viewShift, W, H);
+      scene.fog.density = 0.032 * Math.min(1, 14 / fitDist);
+    }
+
     function launchBallToTarget(num) {
-      targetNumber = num;
-      targetPocketIndex = WHEEL_ORDER.indexOf(num);
-      ballState = 'spinning';
-      ballSpinTime = 0;
-      ballTotalDuration = 6.0;
-      ballRadius = 5.35;
-      ballHeight = 0.88;
-      ballAngularVel = 11.5;
-      ballAngle = Math.random() * Math.PI * 2;
-      lastClackBucket = -1;
-      drop = null;
-      ballMesh.visible = true;
-      highlightRing.visible = false;
-      sound.playBallClack(1.2);
+      targetNumber = num; targetPocketIndex = WHEEL_ORDER.indexOf(num);
+      ballState = 'spinning'; ballSpinTime = 0; ballTotalDuration = 6.0;
+      ballRadius = 5.35; ballHeight = 0.88; ballAngularVel = 11.5; ballAngle = Math.random() * Math.PI * 2;
+      lastClackBucket = -1; drop = null; ballMesh.visible = true; highlightRing.visible = false; sound.playBallClack(1.2);
     }
 
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
+      wheelGroup.rotation.y += wheelSpeed * dt; wheelGroup.updateMatrixWorld();
+      const targetLocalAngle = targetPocketIndex * POCKET_ANGLE, pocketRadius = 3.1;
 
-      wheelGroup.rotation.y += wheelSpeed * dt;
-      wheelGroup.updateMatrixWorld();
-
-      const targetLocalAngle = targetPocketIndex * POCKET_ANGLE;
-      const pocketRadius = 3.1;
       if (ballState === 'spinning') {
         ballSpinTime += dt;
         const t = Math.min(1, ballSpinTime / ballTotalDuration);
-
         if (t < 0.58) {
           const p = t / 0.58;
-          ballAngularVel = 11.5 - p * 7.2;
-          ballAngle += ballAngularVel * dt;
-          ballRadius = 5.35 - Math.pow(p, 2.2) * 0.48;
-          ballHeight = 0.98 - p * 0.13;
+          ballAngularVel = 11.5 - p * 7.2; ballAngle += ballAngularVel * dt;
+          ballRadius = 5.35 - Math.pow(p, 2.2) * 0.48; ballHeight = 0.98 - p * 0.13;
           ballMesh.position.set(Math.cos(ballAngle) * ballRadius, ballHeight, Math.sin(ballAngle) * ballRadius);
         } else {
           if (!drop) {
             const full = Math.PI * 2;
             let delta = (((targetLocalAngle - ballAngle - wheelGroup.rotation.y) % full) + full) % full;
-            if (delta < 2.6) delta += full;
-            drop = { delta };
+            if (delta < 2.6) delta += full; drop = { delta };
           }
-          const u = (t - 0.58) / 0.42;
-          let angle = targetLocalAngle;
-          let bucket;
+          const u = (t - 0.58) / 0.42; let angle = targetLocalAngle, bucket;
           if (u < 0.75) {
-            const s = u / 0.75;
-            const left = (1 - s) * (1 - s);
-            angle -= drop.delta * left;
-            ballRadius = pocketRadius + (4.87 - pocketRadius) * left;
+            const s = u / 0.75, left = (1 - s) * (1 - s);
+            angle -= drop.delta * left; ballRadius = pocketRadius + (4.87 - pocketRadius) * left;
             ballHeight = BALL_CLEAR_Y + 0.13 * (1 - s) + Math.abs(Math.sin(s * Math.PI * 5)) * (1 - s) * 0.25;
             bucket = Math.floor(s * 5);
           } else {
-            const v = (u - 0.75) / 0.25;
-            const fade = (1 - v) * (1 - v);
-            angle += Math.sin(v * Math.PI * 6) * fade * 0.015;
-            ballRadius = pocketRadius;
+            const v = (u - 0.75) / 0.25, fade = (1 - v) * (1 - v);
+            angle += Math.sin(v * Math.PI * 6) * fade * 0.015; ballRadius = pocketRadius;
             ballHeight = BALL_REST_Y + (BALL_CLEAR_Y - BALL_REST_Y) * fade * Math.abs(Math.cos(v * Math.PI * 2.5));
             bucket = 5 + Math.floor(v * 2.5 + 0.5);
           }
-          if (bucket !== lastClackBucket) {
-            lastClackBucket = bucket;
-            sound.playBallClack(1 - u * 0.5);
-          }
+          if (bucket !== lastClackBucket) { lastClackBucket = bucket; sound.playBallClack(1 - u * 0.5); }
           ballMesh.position.set(Math.cos(angle) * ballRadius, ballHeight, Math.sin(angle) * ballRadius);
-          wheelGroup.localToWorld(ballMesh.position);
-          ballAngle = Math.atan2(ballMesh.position.z, ballMesh.position.x);
+          wheelGroup.localToWorld(ballMesh.position); ballAngle = Math.atan2(ballMesh.position.z, ballMesh.position.x);
         }
-
         if (t >= 1) {
           ballState = 'settled';
-          highlightRing.position.set(
-            Math.cos(targetLocalAngle) * pocketRadius,
-            0.35,
-            Math.sin(targetLocalAngle) * pocketRadius
-          );
-          highlightRing.visible = true;
-          sound.playBallClack(0.8);
-          onBallSettled(targetNumber);
+          highlightRing.position.set(Math.cos(targetLocalAngle) * pocketRadius, 0.35, Math.sin(targetLocalAngle) * pocketRadius);
+          highlightRing.visible = true; sound.playBallClack(0.8); onBallSettled(targetNumber);
         }
       } else if (ballState === 'settled') {
-        ballMesh.position.set(
-          Math.cos(targetLocalAngle) * pocketRadius,
-          BALL_REST_Y,
-          Math.sin(targetLocalAngle) * pocketRadius
-        );
+        ballMesh.position.set(Math.cos(targetLocalAngle) * pocketRadius, BALL_REST_Y, Math.sin(targetLocalAngle) * pocketRadius);
         wheelGroup.localToWorld(ballMesh.position);
       }
 
       const targetZoom = ballState === 'spinning' ? -1.9 : ballState === 'settled' ? -2.4 : 0;
       cameraZoomOffset += (targetZoom - cameraZoomOffset) * Math.min(1, dt * 2.2);
-
-      const isMobile = window.innerWidth < 768;
-      const dist = (isMobile ? 17.5 : 14.5) + cameraZoomOffset;
-      const camX = Math.sin(cameraOrbitAngle) * Math.cos(cameraTargetTilt) * dist;
-      const camY = Math.sin(cameraTargetTilt) * dist + (isMobile ? 1.5 : 0.8);
-      const camZ = Math.cos(cameraOrbitAngle) * Math.cos(cameraTargetTilt) * dist;
-
-      camera.position.set(camX, camY, camZ);
-      camera.lookAt(0, isMobile ? -1.35 : -0.65, 0);
-
+      if (stage) placeCompactCamera(dt);
+      else {
+        if (fitDist) { fitDist = 0; viewShift = 0; camera.clearViewOffset(); scene.fog.density = 0.032; }
+        const dist = 14.5 + cameraZoomOffset;
+        camera.position.set(
+          Math.sin(cameraOrbitAngle) * Math.cos(cameraTargetTilt) * dist,
+          Math.sin(cameraTargetTilt) * dist + 0.8,
+          Math.cos(cameraOrbitAngle) * Math.cos(cameraTargetTilt) * dist
+        );
+        camera.lookAt(0, -0.65, 0);
+      }
       renderer.render(scene, camera);
     }
 
-    /*************************************************************************
-     * 5. 游戏核心状态、倒计时循环与后端联动逻辑
-     *************************************************************************/
     const ROUND_BET_SECONDS = 25;
-    let balance = 100;
-    let selectedChip = 1;
-    let currentBets = {};
-    let betHistoryStack = [];
-    let lastRoundBets = {};
-    let historyNumbers = [];
-    let lastWinAmount = 0;
-
-    let phase = 'betting';
-    let countdown = ROUND_BET_SECONDS;
-    let autoPlay = true;
-    let timerId = null;
-    let tableVisible = true;
-    let autoHiddenForSpin = false;
+    let balance = 100, selectedChip = 1, currentBets = {}, betHistoryStack = [], lastRoundBets = {}, historyNumbers = [], lastWinAmount = 0;
+    let phase = 'betting', countdown = ROUND_BET_SECONDS, autoPlay = true, timerId = null, tableVisible = true, autoHiddenForSpin = false;
 
     function buildNumberGrid() {
-      const grid = document.getElementById('number-grid');
-      grid.innerHTML = '';
-      const rows = [3, 2, 1];
-      rows.forEach((rowStart) => {
-        for (let col = 0; col < 12; col++) {
-          const num = rowStart + col * 3;
-          const color = getNumberColor(num);
-          const cell = document.createElement('div');
-          cell.dataset.bet = `straight:${num}`;
-          cell.className = `bet-cell h-9 sm:h-10 rounded flex items-center justify-center font-black text-sm text-white border ${
-            color === 'red'
-              ? 'bg-red-700 border-red-400/50'
-              : 'bg-zinc-900 border-slate-500/60'
-          }`;
-          cell.textContent = String(num);
-          grid.appendChild(cell);
-        }
-      });
-
-      document.querySelectorAll('.bet-cell').forEach((el) => {
-        el.addEventListener('click', () => placeBet(el.dataset.bet));
-      });
+      const table = document.getElementById('bet-table'), before = table.querySelector('[data-bet="col:3"]');
+      for (let num = 1; num <= 36; num++) {
+        const red = getNumberColor(num) === 'red', cell = document.createElement('button');
+        cell.type = 'button';
+        cell.dataset.bet = `straight:${num}`;
+        cell.style.setProperty('--d', `${3 - ((num - 1) % 3)} / ${Math.ceil(num / 3) + 1}`);
+        cell.style.setProperty('--m', `${Math.ceil(num / 6)} / ${((num - 1) % 6) + 2}`);
+        cell.className = `bet-cell num-cell rounded flex items-center justify-center font-black text-sm text-white border ${red ? 'bg-red-700 border-red-400/50' : 'bg-zinc-900 border-slate-500/60'}`;
+        cell.textContent = String(num); table.insertBefore(cell, before);
+      }
+      document.querySelectorAll('.bet-cell').forEach((el) => el.addEventListener('click', () => placeBet(el.dataset.bet)));
     }
 
-    function getTotalBet() {
-      return Object.values(currentBets).reduce((sum, v) => sum + v, 0);
+    // 点外围注时，短暂点亮它覆盖的号码
+    function betCovers(key, n) {
+      const [type, val] = key.split(':');
+      if (type === 'color') return getNumberColor(n) === val;
+      if (type === 'parity') return (n % 2 === 0) === (val === 'even');
+      if (type === 'range') return (n <= 18) === (val === 'low');
+      if (type === 'dozen') return Math.ceil(n / 12) === Number(val);
+      if (type === 'col') return ((n - 1) % 3) + 1 === Number(val);
+      return false;
+    }
+    let coverTimer = null;
+    function flashCovered(key) {
+      for (let n = 1; n <= 36; n++) document.querySelector(`[data-bet="straight:${n}"]`).classList.toggle('covered', betCovers(key, n));
+      clearTimeout(coverTimer);
+      coverTimer = setTimeout(() => document.querySelectorAll('.covered').forEach((el) => el.classList.remove('covered')), 600);
     }
 
+    function getTotalBet() { return Object.values(currentBets).reduce((sum, v) => sum + v, 0); }
     function showToast(text) {
-      const wrap = document.getElementById('toast-msg');
-      wrap.querySelector('div').textContent = text;
-      wrap.classList.remove('opacity-0');
-      clearTimeout(wrap._t);
-      wrap._t = setTimeout(() => wrap.classList.add('opacity-0'), 1800);
+      const wrap = document.getElementById('toast-msg'); wrap.querySelector('div').textContent = lang === 'zh' ? t(text) : (TOAST_EN[text] || text);
+      wrap.classList.remove('opacity-0'); clearTimeout(wrap._t); wrap._t = setTimeout(() => wrap.classList.add('opacity-0'), 1800);
     }
 
     function updateUI() {
-      document.getElementById('ui-balance').textContent = '$' + balance.toLocaleString();
+      const formatted = '$' + balance.toLocaleString();
+      document.getElementById('ui-balance').textContent = formatted;
+      document.getElementById('paypal-current-balance').textContent = formatted;
+      document.getElementById('withdraw-available-balance').textContent = formatted;
       document.getElementById('ui-total-bet').textContent = '$' + getTotalBet().toLocaleString();
       const winEl = document.getElementById('ui-last-win');
       winEl.textContent = lastWinAmount > 0 ? '+$' + lastWinAmount.toLocaleString() : '$0';
       winEl.className = lastWinAmount > 0 ? 'font-bold text-amber-300 tabular-nums' : 'font-bold text-slate-300 tabular-nums';
 
-      const locked = phase !== 'betting';
+      const locked = phase !== 'betting', total = getTotalBet();
+      document.getElementById('menu-last-win').textContent = winEl.textContent;
+      document.getElementById('menu-session').textContent = currentSession ? currentSession.id : '…';
+      document.getElementById('menu-auto').textContent = t(autoPlay ? 'On' : 'Off');
+      document.getElementById('menu-sound').textContent = t(sound.muted ? 'Off' : 'On');
+      document.getElementById('menu-lang').textContent = lang === 'zh' ? '中文' : 'English';
+      ['btn-undo', 'btn-clear', 'btn-double'].forEach((id) => { document.getElementById(id).disabled = locked || total === 0; });
+      document.getElementById('btn-rebet').disabled = locked || Object.keys(lastRoundBets).length === 0;
+      document.querySelectorAll('.chip-btn').forEach((b) => b.classList.toggle('too-big', Number(b.dataset.value) > balance));
+      const spinBtn = document.getElementById('btn-spin-dock');
+      spinBtn.disabled = phase === 'spinning';
+      spinBtn.textContent = phase === 'result' ? t('New Round') : t('Spin') + (total > 0 ? ` $${total.toLocaleString()}` : '');
+      setText(document.getElementById('btn-spin-now'), phase === 'result' ? 'New Round' : 'Spin Now');
       document.querySelectorAll('.bet-cell').forEach((cell) => {
         cell.classList.toggle('bet-locked', locked);
-        const oldBadge = cell.querySelector('.chip-badge');
-        if (oldBadge) oldBadge.remove();
+        const oldBadge = cell.querySelector('.chip-badge'); if (oldBadge) oldBadge.remove();
         const amt = currentBets[cell.dataset.bet] || 0;
         if (amt > 0) {
-          const badge = document.createElement('div');
-          badge.className = 'chip-badge';
+          const badge = document.createElement('div'); badge.className = 'chip-badge';
           badge.textContent = amt >= 1000 ? `$${(amt / 1000).toFixed(amt % 1000 === 0 ? 0 : 1)}K` : `$${amt}`;
           cell.appendChild(badge);
         }
@@ -1135,24 +1090,16 @@ async function createSession() {
         document.getElementById('stat-red').textContent = `${t('Red')} 0%`;
         document.getElementById('stat-black').textContent = `${lang === 'zh' ? '黑' : 'Blk'} 0%`;
         document.getElementById('stat-green').textContent = `${lang === 'zh' ? '绿' : 'Grn'} 0%`;
-      }
-      if (historyNumbers.length > 0) {
+      } else {
         histContainer.innerHTML = '';
         historyNumbers.slice(0, 18).forEach((n, idx) => {
-          const c = getNumberColor(n);
-          const dot = document.createElement('span');
-          dot.className = `shrink-0 rounded-full flex items-center justify-center font-black text-white ${
-            idx === 0 ? 'w-6 h-6 text-[11px] ring-2 ring-amber-300' : 'w-5 h-5 text-[10px] opacity-90'
-          } ${c === 'green' ? 'bg-emerald-600' : c === 'red' ? 'bg-red-600' : 'bg-zinc-800 border border-slate-500'}`;
-          dot.textContent = String(n);
-          histContainer.appendChild(dot);
+          const c = getNumberColor(n), dot = document.createElement('span');
+          dot.className = `shrink-0 rounded-full flex items-center justify-center font-black text-white ${idx === 0 ? 'w-6 h-6 text-[11px] ring-2 ring-amber-300' : 'w-5 h-5 text-[10px] opacity-90'} ${c === 'green' ? 'bg-emerald-600' : c === 'red' ? 'bg-red-600' : 'bg-zinc-800 border border-slate-500'}`;
+          dot.textContent = String(n); histContainer.appendChild(dot);
         });
-
         const total = historyNumbers.length;
-        const rCnt = historyNumbers.filter((n) => getNumberColor(n) === 'red').length;
-        const bCnt = historyNumbers.filter((n) => getNumberColor(n) === 'black').length;
-        const rPct = Math.round((rCnt / total) * 100);
-        const bPct = Math.round((bCnt / total) * 100);
+        const rPct = Math.round((historyNumbers.filter((n) => getNumberColor(n) === 'red').length / total) * 100);
+        const bPct = Math.round((historyNumbers.filter((n) => getNumberColor(n) === 'black').length / total) * 100);
         const gPct = Math.max(0, 100 - rPct - bPct);
         document.getElementById('stat-red').textContent = `${t('Red')} ${rPct}%`;
         document.getElementById('stat-black').textContent = `${lang === 'zh' ? '黑' : 'Blk'} ${bPct}%`;
@@ -1163,157 +1110,196 @@ async function createSession() {
       }
     }
 
-    async function placeBet(betKey, amount = selectedChip) {
-      if (phase !== 'betting') {
-        showToast(t('No more bets — please wait for the next round'));
-        return false;
-      }
-      if (!currentSession) {
-        showToast('正在初始化会话，请稍候...');
-        return false;
-      }
+    function getDepositAmount() {
+      const val = Number(document.getElementById('paypal-amount-input').value);
+      if (!Number.isFinite(val) || val < 1 || val > 5000) return null;
+      return Math.round(val * 100) / 100;
+    }
+
+    async function openPaypalModal() {
+      if (!currentSession) return showToast('正在初始化会话，请稍候...');
+      const modal = document.getElementById('paypal-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      updateUI();
+      if (!paypalButtonsRendered) showPaypalNotice('Loading PayPal...');
+      await loadPaypalForSession(currentSession.id);
+      renderPaypalButtons();
+    }
+
+    function closePaypalModal() {
+      const modal = document.getElementById('paypal-modal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    function showPaypalNotice(key) {
+      const el = document.getElementById('paypal-sdk-fallback');
+      setText(el, key); el.classList.remove('hidden');
+    }
+
+    function renderPaypalButtons() {
+      if (!paypalConfig) return showPaypalNotice('Cannot reach the game server.');
+      if (!paypalConfig.enabled) return showPaypalNotice('PayPal is not set up on the server.');
+      if (!window.paypal?.Buttons) return showPaypalNotice('PayPal failed to load. Check your network or Client ID.');
+      document.getElementById('paypal-sdk-fallback').classList.add('hidden');
+      if (paypalButtonsRendered) return;
+      paypalButtonsRendered = true;
+
+      let failReason = '';
+      window.paypal.Buttons({
+        createOrder: async () => {
+          failReason = '';
+          const amount = getDepositAmount();
+          if (!amount) { failReason = '请输入有效充值金额 ($1 - $5000)'; throw new Error(failReason); }
+          const res = await fetch(`${API_BASE}/payments/paypal/create-order`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId: currentSession.id, amount })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.orderId) { failReason = data.error || '创建订单失败'; throw new Error(failReason); }
+          return data.orderId;
+        },
+        onApprove: async (data) => {
+          let res, result;
+          try {
+            res = await fetch(`${API_BASE}/payments/paypal/capture-order`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ sessionId: currentSession.id, orderId: data.orderID })
+            });
+            result = await res.json();
+          } catch (e) {
+            return showToast(`充值结果未确认，请保存订单号 ${data.orderID}`);
+          }
+          if (!res.ok) return showToast(result.error || 'PayPal 校验失败');
+          balance = result.balance; updateUI(); closePaypalModal(); sound.playWin();
+          showToast(`PayPal +$${Number(result.creditedAmount || 0).toLocaleString()}`);
+        },
+        onCancel: () => showToast('已取消 PayPal 充值'),
+        onError: () => showToast(failReason || 'PayPal 支付出错')
+      }).render('#paypal-button-container').catch(() => {
+        paypalButtonsRendered = false;
+        showPaypalNotice('PayPal failed to load. Check your network or Client ID.');
+      });
+    }
+
+    function openWithdrawModal() {
+      if (!currentSession) return showToast('正在初始化会话，请稍候...');
+      updateUI();
+      const modal = document.getElementById('withdraw-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function closeWithdrawModal() {
+      const modal = document.getElementById('withdraw-modal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    async function submitWithdraw() {
+      if (!currentSession) return;
+      const paypalEmail = document.getElementById('withdraw-email-input').value.trim();
+      const amount = Number(document.getElementById('withdraw-amount-input').value);
+      if (!paypalEmail) return showToast('请输入 PayPal 邮箱');
+      if (!Number.isFinite(amount) || amount < 1 || amount > balance) return showToast('提款金额无效或余额不足');
+
+      const btn = document.getElementById('btn-submit-withdraw');
+      btn.disabled = true;
       try {
-        const res = await fetch(`${API_BASE}/bet`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            sessionId: currentSession.id,
-            betKey,
-            amount
-          })
+        const res = await fetch(`${API_BASE}/payments/paypal/withdraw`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: currentSession.id, paypalEmail, amount })
         });
         const data = await res.json();
-        if (!res.ok) {
-          showToast(data.error || t('Insufficient balance'));
-          return false;
-        }
+        if (!res.ok) return showToast(data.error || '提款失败');
         balance = data.balance;
-        currentBets[betKey] = (currentBets[betKey] || 0) + amount;
-        betHistoryStack.push({ key: betKey, amount });
-        sound.playChip();
         updateUI();
-        return true;
+        closeWithdrawModal();
+        sound.playChip();
+        showToast(`已提交提款 -$${Number(data.withdrawnAmount || amount).toLocaleString()}`);
       } catch (e) {
-        showToast('网络错误，下注未成功');
-        return false;
+        showToast('网络错误，提款失败');
+      } finally {
+        btn.disabled = false;
       }
     }
 
+    async function placeBet(betKey, amount = selectedChip) {
+      if (phase !== 'betting') { showToast(t('No more bets — please wait for the next round')); return false; }
+      if (!currentSession) { showToast('正在初始化会话，请稍候...'); return false; }
+      try {
+        const res = await fetch(`${API_BASE}/bet`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: currentSession.id, betKey, amount })
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.error || t('Insufficient balance')); return false; }
+        balance = data.balance;
+        currentBets[betKey] = (currentBets[betKey] || 0) + amount;
+        betHistoryStack.push({ key: betKey, amount });
+        sound.playChip(); navigator.vibrate?.(12); flashCovered(betKey); updateUI(); return true;
+      } catch (e) { showToast('网络错误，下注未成功'); return false; }
+    }
+
     function startBettingRound() {
-      phase = 'betting';
-      countdown = ROUND_BET_SECONDS;
-      currentBets = {};
-      betHistoryStack = [];
-      lastServerResult = null;
+      phase = 'betting'; countdown = ROUND_BET_SECONDS; currentBets = {}; betHistoryStack = []; lastServerResult = null;
       document.querySelectorAll('.winning-cell').forEach((el) => el.classList.remove('winning-cell'));
-
-      if (autoHiddenForSpin) {
-        autoHiddenForSpin = false;
-        setTableVisible(true);
-      }
-
-      const cdEl = document.getElementById('ui-countdown');
-      cdEl.classList.remove('countdown-urgent');
-      delete cdEl.dataset.i18n;
-      cdEl.textContent = String(countdown);
+      if (autoHiddenForSpin) { autoHiddenForSpin = false; setTableVisible(true); }
+      const cdEl = document.getElementById('ui-countdown'); cdEl.classList.remove('countdown-urgent'); delete cdEl.dataset.i18n; cdEl.textContent = String(countdown);
       setText(document.getElementById('ui-countdown-unit'), 's');
       setText(document.getElementById('ui-phase-label'), 'Place Your Bets');
       document.getElementById('ui-phase-label').className = 'text-[10px] font-bold tracking-wider text-emerald-400 uppercase';
-
       updateUI();
     }
 
     async function triggerSpin() {
       if (phase !== 'betting' || isSpinRequesting) return;
-      isSpinRequesting = true;
-      phase = 'spinning';
-      lastRoundBets = { ...currentBets };
-
-      const cdEl = document.getElementById('ui-countdown');
-      cdEl.classList.remove('countdown-urgent');
-      setText(cdEl, 'Spinning');
-      const unitEl = document.getElementById('ui-countdown-unit');
-      delete unitEl.dataset.i18n;
-      unitEl.textContent = '';
+      isSpinRequesting = true; phase = 'spinning';
+      if (getTotalBet() > 0) lastRoundBets = { ...currentBets }; // 空局不覆盖，仍可重复上次下注
+      const cdEl = document.getElementById('ui-countdown'); cdEl.classList.remove('countdown-urgent'); setText(cdEl, 'Spinning');
+      const unitEl = document.getElementById('ui-countdown-unit'); delete unitEl.dataset.i18n; unitEl.textContent = '';
       setText(document.getElementById('ui-phase-label'), 'No More Bets');
       document.getElementById('ui-phase-label').className = 'text-[10px] font-bold tracking-wider text-amber-400 uppercase';
-
-      sound.playNoMoreBets();
-      updateUI();
-
-      if (tableVisible) {
-        autoHiddenForSpin = true;
-        setTableVisible(false);
-      }
-
+      sound.playNoMoreBets(); updateUI();
+      if (tableVisible) { autoHiddenForSpin = true; setTableVisible(false); }
       try {
         const res = await fetch(`${API_BASE}/spin`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ sessionId: currentSession ? currentSession.id : null })
         });
         const result = await res.json();
-        if (!res.ok) {
-          throw new Error(result.error || 'Spin failed');
-        }
-        lastServerResult = result;
-        launchBallToTarget(result.winningNumber);
+        if (!res.ok) throw new Error(result.error || 'Spin failed');
+        lastServerResult = result; launchBallToTarget(result.winningNumber);
       } catch (err) {
-        showToast('开奖请求失败，请检查后端服务');
-        phase = 'betting';
+        showToast('开奖请求失败，请检查后端服务'); phase = 'betting';
+        countdown = ROUND_BET_SECONDS;
+        document.getElementById('ui-countdown').textContent = String(countdown);
+        setText(document.getElementById('ui-countdown-unit'), 's');
+        setText(document.getElementById('ui-phase-label'), 'Place Your Bets');
+        if (autoHiddenForSpin) { autoHiddenForSpin = false; setTableVisible(true); }
         updateUI();
-      } finally {
-        isSpinRequesting = false;
-      }
+      } finally { isSpinRequesting = false; }
     }
 
     function onBallSettled(num) {
-      phase = 'result';
-      historyNumbers.unshift(num);
-      if (historyNumbers.length > 20) historyNumbers.pop();
-
-      const totalReturn = lastServerResult ? (lastServerResult.payout || 0) : 0;
-      const totalBet = getTotalBet();
-      if (lastServerResult && lastServerResult.balance !== null && lastServerResult.balance !== undefined) {
-        balance = lastServerResult.balance;
-      }
+      phase = 'result'; historyNumbers.unshift(num); if (historyNumbers.length > 20) historyNumbers.pop();
+      const totalReturn = lastServerResult ? (lastServerResult.payout || 0) : 0, totalBet = getTotalBet();
+      if (lastServerResult && lastServerResult.balance !== null && lastServerResult.balance !== undefined) balance = lastServerResult.balance;
       lastWinAmount = totalReturn;
-
-      const winCell = document.querySelector(`.bet-cell[data-bet="straight:${num}"]`);
-      if (winCell) winCell.classList.add('winning-cell');
-
-      const color = getNumberColor(num);
-      const banner = document.getElementById('win-banner');
-      const bNum = document.getElementById('banner-num');
+      const winCell = document.querySelector(`.bet-cell[data-bet="straight:${num}"]`); if (winCell) winCell.classList.add('winning-cell');
+      const color = getNumberColor(num), banner = document.getElementById('win-banner'), bNum = document.getElementById('banner-num');
       bNum.textContent = String(num);
-      bNum.className = `w-14 h-14 rounded-full flex items-center justify-center text-2xl font-black text-white border-2 border-amber-200 shadow-lg ${
-        color === 'green' ? 'bg-emerald-600' : color === 'red' ? 'bg-red-600' : 'bg-zinc-900'
-      }`;
-      const parityStr = num === 0 ? 'Zero' : num % 2 === 0 ? 'Even' : 'Odd';
-      setText(document.getElementById('banner-desc'), `${getColorLabel(color)} · ${parityStr}`);
+      bNum.className = `w-14 h-14 rounded-full flex items-center justify-center text-2xl font-black text-white border-2 border-amber-200 shadow-lg ${color === 'green' ? 'bg-emerald-600' : color === 'red' ? 'bg-red-600' : 'bg-zinc-900'}`;
+      setText(document.getElementById('banner-desc'), `${getColorLabel(color)} · ${num === 0 ? 'Zero' : num % 2 === 0 ? 'Even' : 'Odd'}`);
       const pEl = document.getElementById('banner-payout');
-      if (totalReturn > 0) {
-        delete pEl.dataset.i18n;
-        pEl.textContent = '+$' + totalReturn.toLocaleString();
-        pEl.className = 'text-xl font-black text-amber-300';
-        sound.playWin();
-      } else {
-        setText(pEl, totalBet > 0 ? 'No Win' : 'No Bet Placed');
-        pEl.className = 'text-base font-bold text-slate-300';
-      }
-
-      banner.classList.remove('hidden', 'win-banner-anim');
-      void banner.offsetWidth;
-      banner.classList.add('win-banner-anim');
-
+      if (totalReturn > 0) { delete pEl.dataset.i18n; pEl.textContent = '+$' + totalReturn.toLocaleString(); pEl.className = 'text-xl font-black text-amber-300'; sound.playWin(); }
+      else { setText(pEl, totalBet > 0 ? 'No Win' : 'No Bet Placed'); pEl.className = 'text-base font-bold text-slate-300'; }
+      banner.classList.remove('hidden', 'win-banner-anim'); void banner.offsetWidth; banner.classList.add('win-banner-anim');
+      const cdEl = document.getElementById('ui-countdown'); delete cdEl.dataset.i18n; cdEl.textContent = String(num); // 派彩时显示中奖号码
       setText(document.getElementById('ui-phase-label'), 'Payouts');
       document.getElementById('ui-phase-label').className = 'text-[10px] font-bold tracking-wider text-sky-400 uppercase';
       updateUI();
-
       setTimeout(() => {
-        if (autoPlay && phase === 'result') {
-          startBettingRound();
-        }
+        if (phase !== 'result') return;
+        if (autoPlay) startBettingRound();
+        else if (autoHiddenForSpin) { autoHiddenForSpin = false; setTableVisible(true); } // 暂停自动时露出“下一局”按钮
       }, 4800);
     }
 
@@ -1322,39 +1308,58 @@ async function createSession() {
       timerId = setInterval(() => {
         if (!autoPlay || phase !== 'betting') return;
         countdown -= 1;
-        const cdEl = document.getElementById('ui-countdown');
-        cdEl.textContent = Math.max(0, countdown);
-        if (countdown <= 5 && countdown > 0) {
-          cdEl.classList.add('countdown-urgent');
-          sound.playTick(true);
-        } else if (countdown > 5 && countdown % 5 === 0) {
-          sound.playTick(false);
-        }
-        if (countdown <= 0) {
-          triggerSpin();
-        }
+        const cdEl = document.getElementById('ui-countdown'); cdEl.textContent = Math.max(0, countdown);
+        if (countdown <= 5 && countdown > 0) { cdEl.classList.add('countdown-urgent'); sound.playTick(true); }
+        else if (countdown > 5 && countdown % 5 === 0) sound.playTick(false);
+        if (countdown <= 0) triggerSpin();
       }, 1000);
     }
 
-    /*************************************************************************
-     * 6. 按钮与交互事件绑定
-     *************************************************************************/
     function setTableVisible(visible) {
       tableVisible = visible;
-      const dock = document.getElementById('betting-dock');
-      const showBtn = document.getElementById('btn-show-table');
+      const dock = document.getElementById('betting-dock'), showBtn = document.getElementById('btn-show-table');
       dock.style.transform = visible ? 'translateY(0)' : 'translateY(115%)';
-      dock.classList.toggle('pointer-events-none', !visible);
-      showBtn.classList.toggle('hidden', visible);
+      dock.classList.toggle('pointer-events-none', !visible); showBtn.classList.toggle('hidden', visible);
+      dock.inert = !visible; measureStage();
     }
 
+    function setMenuOpen(open) { document.getElementById('more-menu').classList.toggle('open', open); }
+
     function bindControls() {
+      // iOS 只允许在触摸事件内启用声音
+      window.addEventListener('pointerup', () => { if (!sound.muted) sound.init(); });
+      document.getElementById('btn-more').addEventListener('click', () => { updateUI(); setMenuOpen(true); });
+      document.getElementById('btn-close-menu').addEventListener('click', () => setMenuOpen(false));
+      document.getElementById('more-menu').addEventListener('click', (e) => { if (e.target.id === 'more-menu') setMenuOpen(false); });
+      document.querySelectorAll('[data-proxy]').forEach((item) => item.addEventListener('click', () => {
+        document.getElementById(item.dataset.proxy).click();
+        if (item.dataset.close) setMenuOpen(false);
+        updateUI();
+      }));
+      document.getElementById('btn-spin-dock').addEventListener('click', () => document.getElementById('btn-spin-now').click());
+
+      document.getElementById('btn-paypal-deposit').addEventListener('click', openPaypalModal);
+      document.getElementById('btn-close-paypal').addEventListener('click', closePaypalModal);
+      document.getElementById('paypal-modal').addEventListener('click', (e) => { if (e.target.id === 'paypal-modal') closePaypalModal(); });
+
+      document.getElementById('btn-paypal-withdraw').addEventListener('click', openWithdrawModal);
+      document.getElementById('btn-close-withdraw').addEventListener('click', closeWithdrawModal);
+      document.getElementById('withdraw-modal').addEventListener('click', (e) => { if (e.target.id === 'withdraw-modal') closeWithdrawModal(); });
+      document.getElementById('btn-submit-withdraw').addEventListener('click', submitWithdraw);
+
+      document.querySelectorAll('.paypal-amt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('paypal-amount-input').value = Number(btn.dataset.deposit);
+          document.querySelectorAll('.paypal-amt').forEach((b) => { b.className = 'paypal-amt py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-white border border-white/10'; });
+          btn.className = 'paypal-amt py-1.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 text-xs font-bold text-amber-200 border border-amber-400/50';
+          sound.playChip();
+        });
+      });
+
       document.querySelectorAll('.chip-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.chip-btn').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          selectedChip = Number(btn.dataset.value);
-          sound.playChip();
+          btn.classList.add('active'); selectedChip = Number(btn.dataset.value); sound.playChip();
         });
       });
 
@@ -1364,127 +1369,60 @@ async function createSession() {
         applyLang();
       });
 
-      // 撤销（后端退款）
       document.getElementById('btn-undo').addEventListener('click', async () => {
         if (phase !== 'betting' || betHistoryStack.length === 0 || !currentSession) return;
         try {
-          const res = await fetch(`${API_BASE}/bet/undo`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sessionId: currentSession.id, clearAll: false })
-          });
-          const data = await res.json();
-          if (!res.ok) return showToast(data.error || '撤销失败');
-          const last = betHistoryStack.pop();
-          currentBets[last.key] -= last.amount;
+          const res = await fetch(`${API_BASE}/bet/undo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: currentSession.id, clearAll: false }) });
+          const data = await res.json(); if (!res.ok) return showToast(data.error || '撤销失败');
+          const last = betHistoryStack.pop(); currentBets[last.key] -= last.amount;
           if (currentBets[last.key] <= 0) delete currentBets[last.key];
-          balance = data.balance;
-          sound.playChip();
-          updateUI();
-        } catch (e) {
-          showToast('网络错误，撤销失败');
-        }
+          balance = data.balance; sound.playChip(); updateUI();
+        } catch (e) { showToast('网络错误，撤销失败'); }
       });
 
-      // 清空（后端全部退款）
       document.getElementById('btn-clear').addEventListener('click', async () => {
         if (phase !== 'betting' || getTotalBet() === 0 || !currentSession) return;
         try {
-          const res = await fetch(`${API_BASE}/bet/undo`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sessionId: currentSession.id, clearAll: true })
-          });
-          const data = await res.json();
-          if (!res.ok) return showToast(data.error || '清空失败');
-          balance = data.balance;
-          currentBets = {};
-          betHistoryStack = [];
-          sound.playChip();
-          updateUI();
-        } catch (e) {
-          showToast('网络错误，清空失败');
-        }
+          const res = await fetch(`${API_BASE}/bet/undo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: currentSession.id, clearAll: true }) });
+          const data = await res.json(); if (!res.ok) return showToast(data.error || '清空失败');
+          balance = data.balance; currentBets = {}; betHistoryStack = []; sound.playChip(); updateUI();
+        } catch (e) { showToast('网络错误，清空失败'); }
       });
 
-      // 重复上局下注（逐笔提交给后端）
       document.getElementById('btn-rebet').addEventListener('click', async () => {
         if (phase !== 'betting') return;
         const entries = Object.entries(lastRoundBets);
-        if (entries.length === 0) {
-          showToast(t('No previous bet to repeat'));
-          return;
-        }
-        const need = entries.reduce((s, [, v]) => s + v, 0);
-        if (balance < need) {
-          showToast(t('Insufficient balance to rebet'));
-          return;
-        }
-        for (const [k, v] of entries) {
-          const ok = await placeBet(k, v);
-          if (!ok) break;
-        }
+        if (entries.length === 0) return showToast(t('No previous bet to repeat'));
+        if (balance < entries.reduce((s, [, v]) => s + v, 0)) return showToast(t('Insufficient balance to rebet'));
+        for (const [k, v] of entries) { if (!(await placeBet(k, v))) break; }
       });
 
-      // 加倍下注（逐笔提交给后端）
       document.getElementById('btn-double').addEventListener('click', async () => {
         if (phase !== 'betting') return;
-        const total = getTotalBet();
-        if (total === 0) return;
-        if (balance < total) {
-          showToast(t('Insufficient balance to double'));
-          return;
-        }
-        const snapshot = Object.entries(currentBets);
-        for (const [k, v] of snapshot) {
-          const ok = await placeBet(k, v);
-          if (!ok) break;
-        }
+        const total = getTotalBet(); if (total === 0) return;
+        if (balance < total) return showToast(t('Insufficient balance to double'));
+        for (const [k, v] of Object.entries(currentBets)) { if (!(await placeBet(k, v))) break; }
       });
 
-      document.getElementById('btn-spin-now').addEventListener('click', () => {
-        if (phase === 'betting') triggerSpin();
-        else if (phase === 'result') startBettingRound();
-      });
-
+      document.getElementById('btn-spin-now').addEventListener('click', () => { if (phase === 'betting') triggerSpin(); else if (phase === 'result') startBettingRound(); });
       document.getElementById('btn-toggle-auto').addEventListener('click', (e) => {
-        autoPlay = !autoPlay;
-        setText(e.currentTarget, autoPlay ? 'Pause Auto' : 'Resume Auto');
+        autoPlay = !autoPlay; setText(e.currentTarget, autoPlay ? 'Pause Auto' : 'Resume Auto');
         e.currentTarget.classList.toggle('text-amber-300', !autoPlay);
-        if (autoPlay && phase === 'result') {
-          startBettingRound();
-        }
+        if (autoPlay && phase === 'result') startBettingRound();
       });
-
       document.getElementById('btn-mute').addEventListener('click', () => {
         sound.muted = !sound.muted;
         document.getElementById('icon-sound-on').classList.toggle('hidden', sound.muted);
         document.getElementById('icon-sound-off').classList.toggle('hidden', !sound.muted);
       });
-
-      const toggleTable = () => {
-        autoHiddenForSpin = false;
-        setTableVisible(!tableVisible);
-      };
+      const toggleTable = () => { autoHiddenForSpin = false; setTableVisible(!tableVisible); };
       document.getElementById('btn-toggle-table').addEventListener('click', toggleTable);
-      document.getElementById('btn-hide-table').addEventListener('click', () => {
-        autoHiddenForSpin = false;
-        setTableVisible(false);
-      });
-      document.getElementById('btn-show-table').addEventListener('click', () => {
-        autoHiddenForSpin = false;
-        setTableVisible(true);
-      });
+      document.getElementById('btn-hide-table').addEventListener('click', () => { autoHiddenForSpin = false; setTableVisible(false); });
+      document.getElementById('btn-show-table').addEventListener('click', () => { autoHiddenForSpin = false; setTableVisible(true); });
     }
 
     window.addEventListener('load', () => {
-      initThree();
-      buildNumberGrid();
-      bindControls();
-      startBettingRound();
-      applyLang();
-      startCountdownLoop();
-      createSession();
+      initThree(); buildNumberGrid(); bindControls(); startBettingRound(); applyLang(); startCountdownLoop(); createSession();
     });
   </script>
 </body>
