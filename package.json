@@ -1,0 +1,11 @@
+{
+  "name": "personal-portfolio",
+  "private": true,
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "devDependencies": {
+    "vite": "6.3.5"
+  }
+}
