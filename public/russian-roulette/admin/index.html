@@ -191,7 +191,7 @@ let server = '', password = '', data = null, timer = null, page = 'overview', pe
 
 // Vercel 上只有静态页面，后端走 Tailscale 地址；其他情况沿用当前地址
 $('server').value = location.hostname.endsWith('.vercel.app')
-  ? 'https://shuaihu-laptop.tail142551.ts.net'
+  ? 'https://shuaihu-laptop.tail142551.ts.net:3000'
   : location.protocol.startsWith('http') ? location.origin : 'http://localhost:3000';
 
 const money = (n) => '$' + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
