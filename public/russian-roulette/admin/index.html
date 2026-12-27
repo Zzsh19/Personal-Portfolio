@@ -1,270 +1,441 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZSH Gaming - 管理员后台</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background-color: #070a0f;
-      color: #f1f5f9;
-    }
-    .glass {
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轮盘后台管理</title>
+<style>
+  :root {
+    --bg: #090d14; --panel: #111825; --panel-2: #172133; --line: #243047;
+    --text: #e6edf7; --muted: #8fa0b8; --gold: #f5c04a; --green: #34d399; --red: #f87171; --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  input, button, select { font: inherit; color: inherit; }
+  input, select { background: #0c121d; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; width: 100%; }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button:hover { border-color: #3b4c6e; background: #1f2b42; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .primary { background: var(--gold); border-color: var(--gold); color: #1a1205; font-weight: 700; }
+  .primary:hover { background: #ffcf66; border-color: #ffcf66; }
+  .danger { color: var(--red); }
+  .small { padding: 4px 10px; font-size: 13px; }
+
+  /* 登录 */
+  #login-view { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: radial-gradient(circle at 50% 0, #1b2640, var(--bg) 60%); }
+  .login-card { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+  .login-card h1 { margin: 0 0 4px; font-size: 20px; }
+  .login-card label, .modal label { display: block; margin: 14px 0 4px; color: var(--muted); font-size: 13px; }
+  .login-card .primary { width: 100%; margin-top: 18px; padding: 10px; }
+  .msg { min-height: 21px; margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+  .msg.error { color: var(--red); }
+  .logo { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--gold); background: conic-gradient(#b91c1c 0 25%, #111 0 50%, #b91c1c 0 75%, #111 0); margin-bottom: 12px; }
+
+  /* 布局 */
+  .layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); min-height: 100vh; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); padding: 18px 12px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px; }
+  .brand { font-weight: 800; color: var(--gold); padding: 0 10px 14px; }
+  nav { display: flex; flex-direction: column; gap: 4px; }
+  nav button { display: flex; justify-content: space-between; align-items: center; background: none; border-color: transparent; text-align: left; color: var(--muted); }
+  nav button.active { background: var(--panel-2); border-color: var(--line); color: var(--text); font-weight: 700; }
+  .count { font-size: 12px; background: #0c121d; border-radius: 99px; padding: 0 8px; }
+  aside .logout { margin-top: auto; }
+  main { padding: 20px 18px 48px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 18px; }
+  header h2 { margin: 0; font-size: 20px; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .conn { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .conn.offline .dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+  /* 内容 */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .card small { color: var(--muted); display: block; }
+  .card b { font-size: 24px; font-variant-numeric: tabular-nums; }
+  .card.gold b { color: var(--gold); } .card.green b { color: var(--green); }
+  .card.red b { color: var(--red); } .card.blue b { color: var(--blue); }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 14px; }
+  .box > h3 { margin: 0; padding: 12px 16px; font-size: 14px; border-bottom: 1px solid var(--line); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filters input { max-width: 300px; } .filters select { width: auto; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+  th, td { text-align: left; padding: 10px 9px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--muted); font-size: 12px; font-weight: 600; background: #0e1522; }
+  tbody tr:hover td { background: #141e2f; }
+  td.empty { text-align: center; color: var(--muted); padding: 32px; }
+  .id { font-family: Consolas, monospace; background: none; border: 0; padding: 0; max-width: 140px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  .id:hover { background: none; color: var(--gold); }
+  .badge { display: inline-block; border-radius: 99px; padding: 1px 10px; font-size: 12px; border: 1px solid currentColor; color: var(--muted); }
+  .badge.green { color: var(--green); } .badge.red { color: var(--red); } .badge.gold { color: var(--gold); }
+  .actions { display: flex; gap: 6px; }
+  .balls { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; }
+  .ball { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #1b1f27; border: 1px solid #4b5563; }
+  .ball.r { background: #b91c1c; border-color: #ef4444; } .ball.g { background: #0f8a4b; border-color: #34d399; }
+  .muted { color: var(--muted); }
+  .plus { color: var(--green); } .minus { color: var(--red); }
+
+  /* 弹窗和提示 */
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 22px; width: min(400px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(0,0,0,.65); }
+  .modal h3 { margin: 0 0 6px; }
+  .modal p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .modal footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  #toast { position: fixed; right: 16px; bottom: 16px; background: var(--panel-2); border: 1px solid var(--green); border-radius: 10px; padding: 10px 16px; z-index: 10; }
+  #toast.error { border-color: var(--red); }
+
+  @media (max-width: 760px) {
+    .layout { display: block; }
+    aside { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); }
+    .brand { flex: 1; padding-bottom: 0; }
+    aside .logout { margin: 0; }
+    nav { order: 3; flex-direction: row; width: 100%; overflow-x: auto; }
+    nav button { gap: 6px; white-space: nowrap; }
+    main { padding: 16px 12px 48px; }
+  }
+</style>
 </head>
-<body class="min-h-screen p-4 sm:p-6">
-  <div class="max-w-7xl mx-auto space-y-5">
-    <!-- 顶部栏 -->
-    <header class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <div class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">ZSH Gaming Admin</div>
-        <h1 class="text-xl font-extrabold text-white">轮盘管理后台（RNG / 账本 / 用户监控）</h1>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <input id="api-base" type="text" value="https://shuaihu-laptop.tail142551.ts.net:3000/api"
-          class="bg-slate-900/90 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-slate-200 w-52 focus:outline-none focus:border-amber-400"
-          placeholder="API 地址" />
-        <input id="admin-key" type="password" value="admin123456"
-          class="bg-slate-900/90 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-slate-200 w-36 focus:outline-none focus:border-amber-400"
-          placeholder="Admin Key" />
-        <button id="btn-refresh"
-          class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
-          刷新数据
-        </button>
+<body>
+
+<div id="login-view">
+  <form id="login" class="login-card">
+    <div class="logo"></div>
+    <h1>轮盘后台管理</h1>
+    <div class="muted">ZSH Gaming</div>
+    <label for="server">服务器地址</label>
+    <input id="server">
+    <label for="password">管理密码</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button id="connect" class="primary">连接</button>
+    <p id="login-msg" class="msg" role="status"></p>
+  </form>
+</div>
+
+<div id="app" class="layout" hidden>
+  <aside>
+    <div class="brand">轮盘后台</div>
+    <nav id="nav"></nav>
+    <button id="logout" class="logout" type="button">断开连接</button>
+  </aside>
+  <main>
+    <header>
+      <h2 id="title"></h2>
+      <div class="tools">
+        <span id="conn" class="conn"><span class="dot"></span><span id="conn-text"></span></span>
+        <button id="refresh" type="button">刷新</button>
       </div>
     </header>
 
-    <!-- 概览统计卡片 -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <div class="glass rounded-2xl p-4">
-        <div class="text-xs text-slate-400">总用户数</div>
-        <div id="stat-users" class="text-2xl font-black text-white mt-1 tabular-nums">-</div>
-      </div>
-      <div class="glass rounded-2xl p-4">
-        <div class="text-xs text-slate-400">已结算局数</div>
-        <div id="stat-rounds" class="text-2xl font-black text-sky-400 mt-1 tabular-nums">-</div>
-      </div>
-      <div class="glass rounded-2xl p-4">
-        <div class="text-xs text-slate-400">总投注额 (Turnover)</div>
-        <div id="stat-turnover" class="text-2xl font-black text-amber-300 mt-1 tabular-nums">-</div>
-      </div>
-      <div class="glass rounded-2xl p-4">
-        <div class="text-xs text-slate-400">平台净盈亏 (GGR)</div>
-        <div id="stat-ggr" class="text-2xl font-black text-emerald-400 mt-1 tabular-nums">-</div>
-      </div>
+    <section data-page="overview">
+      <div id="cards" class="cards"></div>
+      <div class="box"><h3>最近开奖</h3><div id="recent" class="balls"></div></div>
     </section>
 
-    <!-- 主体：用户管理 + 手动调账 -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      <!-- 用户列表 -->
-      <div class="glass rounded-2xl p-4 lg:col-span-2 overflow-hidden flex flex-col">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-bold text-white">用户与余额列表</h2>
-          <span id="status-msg" class="text-xs text-slate-400"></span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="text-slate-400 border-b border-white/10">
-              <tr>
-                <th class="py-2 pr-3">Session ID</th>
-                <th class="py-2 px-3">当前余额</th>
-                <th class="py-2 px-3">创建时间</th>
-                <th class="py-2 pl-3 text-right">快捷操作</th>
-              </tr>
-            </thead>
-            <tbody id="users-tbody" class="divide-y divide-white/5"></tbody>
-          </table>
-        </div>
+    <section data-page="players">
+      <div class="filters">
+        <input id="search" placeholder="按会话 ID 或邮箱搜索" aria-label="搜索玩家">
+        <select id="filter" aria-label="筛选玩家">
+          <option value="all">全部玩家</option>
+          <option value="betting">有未开奖下注</option>
+          <option value="frozen">已冻结</option>
+        </select>
       </div>
-
-      <!-- 资金调整表单 -->
-      <div class="glass rounded-2xl p-4 space-y-3">
-        <h2 class="text-sm font-bold text-white">人工上下分（写入流水）</h2>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">用户 Session ID</label>
-          <input id="adj-session" type="text" placeholder="点击左侧用户快速填入"
-            class="w-full bg-slate-900 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">变动金额（正数加分，负数扣分）</label>
-          <input id="adj-amount" type="number" step="1" placeholder="例如 1000 或 -500"
-            class="w-full bg-slate-900 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">备注类型</label>
-          <input id="adj-note" type="text" value="admin_adjust"
-            class="w-full bg-slate-900 border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
-        </div>
-        <button id="btn-adjust"
-          class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
-          确认调整余额
-        </button>
-        <div id="adj-result" class="text-xs text-center min-h-[18px]"></div>
-      </div>
+      <div class="box scroll"><table id="players"></table></div>
     </section>
 
-    <!-- 开奖历史（含 Provably Fair 种子验证） -->
-    <section class="glass rounded-2xl p-4">
-      <h2 class="text-sm font-bold text-white mb-3">近期开奖回合（含 serverSeed 审计）</h2>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead class="text-slate-400 border-b border-white/10">
-            <tr>
-              <th class="py-2 pr-3">局号</th>
-              <th class="py-2 px-3">状态</th>
-              <th class="py-2 px-3">开奖号</th>
-              <th class="py-2 px-3">Server Seed (已结算公开)</th>
-              <th class="py-2 pl-3">结算时间</th>
-            </tr>
-          </thead>
-          <tbody id="rounds-tbody" class="divide-y divide-white/5"></tbody>
-        </table>
-      </div>
+    <section data-page="withdrawals"><div class="box scroll"><table id="withdrawals"></table></div></section>
+    <section data-page="deposits"><div class="box scroll"><table id="deposits"></table></div></section>
+    <section data-page="history">
+      <div class="box"><h3>开奖号码（最新在前）</h3><div id="history" class="balls"></div></div>
     </section>
+    <section data-page="log"><div class="box scroll"><table id="log"></table></div></section>
+  </main>
+</div>
 
-    <!-- 资金流水审计 -->
-    <section class="glass rounded-2xl p-4">
-      <h2 class="text-sm font-bold text-white mb-3">最新资金流水 (Ledger)</h2>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead class="text-slate-400 border-b border-white/10">
-            <tr>
-              <th class="py-2 pr-3">流水ID</th>
-              <th class="py-2 px-3">Session ID</th>
-              <th class="py-2 px-3">局号</th>
-              <th class="py-2 px-3">类型</th>
-              <th class="py-2 px-3">变动</th>
-              <th class="py-2 px-3">变动后余额</th>
-              <th class="py-2 pl-3">时间</th>
-            </tr>
-          </thead>
-          <tbody id="ledger-tbody" class="divide-y divide-white/5"></tbody>
-        </table>
+<dialog id="dialog">
+  <form id="dialog-form" class="modal">
+    <h3 id="dialog-title"></h3>
+    <p id="dialog-text"></p>
+    <div id="dialog-fields">
+      <label for="delta">变动金额（正数增加，负数扣除）</label>
+      <input id="delta" type="number" step="0.01">
+      <div class="quick">
+        <button type="button" class="small" data-delta="10">+10</button>
+        <button type="button" class="small" data-delta="100">+100</button>
+        <button type="button" class="small" data-delta="-10">-10</button>
+        <button type="button" class="small" data-delta="-100">-100</button>
       </div>
-    </section>
-  </div>
+      <label for="note">备注（可留空）</label>
+      <input id="note" maxlength="200">
+      <p id="preview" class="msg"></p>
+    </div>
+    <p id="dialog-error" class="msg error" role="alert"></p>
+    <footer>
+      <button id="dialog-cancel" type="button">取消</button>
+      <button id="dialog-ok" class="primary">确定</button>
+    </footer>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
 
-  <script>
-    const $ = (id) => document.getElementById(id);
-    const getHeaders = () => ({
-      'Content-Type': 'application/json',
-      'x-admin-key': $('admin-key').value.trim()
-    });
-    const getBase = () => $('api-base').value.trim().replace(/\/+$/, '');
+<script>
+const $ = (id) => document.getElementById(id);
+const PAGES = { overview: '总览', players: '玩家', withdrawals: '提款记录', deposits: '充值记录', history: '开奖记录', log: '操作日志' };
+const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+let server = '', password = '', data = null, timer = null, page = 'overview', pending = null, toastTimer = null;
 
-    function fmtTime(iso) {
-      if (!iso) return '-';
-      return new Date(iso).toLocaleString('zh-CN', { hour12: false });
+$('server').value = location.protocol.startsWith('http') ? location.origin : 'http://localhost:3000';
+
+const money = (n) => '$' + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const time = (s) => (s ? new Date(s).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '—');
+
+// 玩家数据来自外部，一律用 textContent 写入，防止脚本注入
+function h(tag, props, ...children) {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...children);
+  return el;
+}
+const badge = (text, color) => h('span', { className: 'badge ' + (color || ''), textContent: text });
+
+function toast(text, isError) {
+  const el = $('toast');
+  el.textContent = text; el.className = isError ? 'error' : ''; el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2500);
+}
+
+async function api(path, body) {
+  const res = await fetch(server + '/api/admin/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: 'Bearer ' + encodeURIComponent(password), 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(json.error || '请求失败 (' + res.status + ')'), { status: res.status });
+  return json;
+}
+
+function copyId(id) {
+  const button = h('button', { type: 'button', className: 'id', textContent: id, title: id + '（点击复制）' });
+  button.addEventListener('click', () => navigator.clipboard?.writeText(id)
+    .then(() => toast('已复制会话 ID'), () => toast('复制失败', true)));
+  return button;
+}
+
+function table(id, headers, rows, emptyText) {
+  const body = h('tbody', {}, ...rows.map((cells) => h('tr', {}, ...cells.map((c) => h('td', {}, c)))));
+  if (!rows.length) {
+    body.append(h('tr', {}, h('td', { className: 'empty', colSpan: headers.length, textContent: emptyText || '暂无记录' })));
+  }
+  $(id).replaceChildren(h('thead', {}, h('tr', {}, ...headers.map((t) => h('th', { textContent: t })))), body);
+}
+
+function balls(id, numbers) {
+  $(id).replaceChildren(...numbers.map((n) =>
+    h('span', { className: 'ball ' + (n === 0 ? 'g' : RED.has(n) ? 'r' : ''), textContent: n })));
+  if (!numbers.length) $(id).append(h('span', { className: 'muted', textContent: '还没有开奖' }));
+}
+
+/* 弹窗 */
+function openDialog(options) {
+  pending = options;
+  $('dialog-title').textContent = options.title;
+  $('dialog-text').textContent = options.text;
+  $('dialog-fields').hidden = !options.fields;
+  $('dialog-error').textContent = '';
+  $('delta').value = ''; $('note').value = ''; $('preview').textContent = '';
+  $('dialog-ok').disabled = false;
+  $('dialog').showModal();
+  if (options.fields) $('delta').focus();
+}
+
+function updatePreview() {
+  const delta = Number($('delta').value);
+  $('preview').textContent = delta && pending?.fields
+    ? `${money(pending.balance)} → ${money(Math.round((pending.balance + delta) * 100) / 100)}` : '';
+}
+
+$('delta').addEventListener('input', updatePreview);
+document.querySelectorAll('[data-delta]').forEach((b) => b.addEventListener('click', () => {
+  $('delta').value = b.dataset.delta; updatePreview();
+}));
+$('dialog-cancel').addEventListener('click', () => $('dialog').close());
+$('dialog-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('dialog-ok').disabled = true;
+  try {
+    await pending.submit();
+    $('dialog').close();
+    toast('操作成功');
+    await load();
+  } catch (e) {
+    $('dialog-error').textContent = e.message;
+    $('dialog-ok').disabled = false;
+  }
+});
+
+function adjust(p) {
+  openDialog({
+    title: '调整余额', text: `${p.id}，当前余额 ${money(p.balance)}`, fields: true, balance: p.balance,
+    submit: () => {
+      const delta = Number($('delta').value);
+      if (!Number.isFinite(delta) || delta === 0) throw new Error('请输入不为 0 的金额');
+      return api('balance', { sessionId: p.id, delta, note: $('note').value });
     }
+  });
+}
 
-    async function loadAll() {
-      const msg = $('status-msg');
-      msg.textContent = '加载中...';
-      try {
-        const [ovRes, uRes, rRes, lRes] = await Promise.all([
-          fetch(`${getBase()}/admin/overview`, { headers: getHeaders() }),
-          fetch(`${getBase()}/admin/users`, { headers: getHeaders() }),
-          fetch(`${getBase()}/admin/rounds`, { headers: getHeaders() }),
-          fetch(`${getBase()}/admin/ledger`, { headers: getHeaders() })
-        ]);
-        if (!ovRes.ok) {
-          const e = await ovRes.json().catch(() => ({}));
-          throw new Error(e.error || `HTTP ${ovRes.status}`);
-        }
-        const ov = await ovRes.json();
-        const users = await uRes.json();
-        const rounds = await rRes.json();
-        const ledger = await lRes.json();
+function toggleFreeze(p) {
+  const word = p.frozen ? '解冻' : '冻结';
+  openDialog({
+    title: word + '玩家',
+    text: p.frozen ? `解冻后 ${p.id} 可以重新下注、充值和提款。` : `冻结后 ${p.id} 不能下注、充值和提款。`,
+    submit: () => api('freeze', { sessionId: p.id, frozen: !p.frozen })
+  });
+}
 
-        $('stat-users').textContent = ov.totalUsers;
-        $('stat-rounds').textContent = ov.settledRounds;
-        $('stat-turnover').textContent = '$' + (ov.totalTurnover || 0).toLocaleString();
-        const ggr = (ov.totalTurnover || 0) - (ov.totalPayout || 0);
-        const ggrEl = $('stat-ggr');
-        ggrEl.textContent = (ggr >= 0 ? '+$' : '-$') + Math.abs(ggr).toLocaleString();
-        ggrEl.className = `text-2xl font-black mt-1 tabular-nums ${ggr >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+/* 渲染 */
+function renderPlayers() {
+  const q = $('search').value.trim().toLowerCase();
+  const filter = $('filter').value;
+  const list = data.players
+    .filter((p) => (p.id + ' ' + p.paypalEmail).toLowerCase().includes(q))
+    .filter((p) => filter === 'all' || (filter === 'frozen' ? p.frozen : p.pendingBet > 0))
+    .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
 
-        $('users-tbody').innerHTML = users.map(u => `
-          <tr class="hover:bg-white/5">
-            <td class="py-2 pr-3 font-mono text-amber-300">${u.session_id}</td>
-            <td class="py-2 px-3 font-bold tabular-nums">$${u.balance.toLocaleString()}</td>
-            <td class="py-2 px-3 text-slate-400">${fmtTime(u.created_at)}</td>
-            <td class="py-2 pl-3 text-right">
-              <button onclick="document.getElementById('adj-session').value='${u.session_id}'"
-                class="px-2 py-1 rounded-lg bg-white/10 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold">
-                选定调账
-              </button>
-            </td>
-          </tr>
-        `).join('');
+  table('players', ['会话 ID', '余额', '未开奖下注', 'PayPal 邮箱', '最后活动', '状态', '操作'], list.map((p) => {
+    const edit = h('button', { type: 'button', className: 'small', textContent: '改余额' });
+    edit.addEventListener('click', () => adjust(p));
+    const freeze = h('button', { type: 'button', className: 'small' + (p.frozen ? '' : ' danger'), textContent: p.frozen ? '解冻' : '冻结' });
+    freeze.addEventListener('click', () => toggleFreeze(p));
+    return [
+      copyId(p.id), h('b', { textContent: money(p.balance) }), p.pendingBet ? money(p.pendingBet) : '—',
+      p.paypalEmail || '—', time(p.updatedAt),
+      p.frozen ? badge('已冻结', 'red') : badge('正常', 'green'),
+      h('div', { className: 'actions' }, edit, freeze)
+    ];
+  }), data.players.length ? '没有符合条件的玩家' : '还没有玩家');
+}
 
-        $('rounds-tbody').innerHTML = rounds.map(r => `
-          <tr class="hover:bg-white/5">
-            <td class="py-2 pr-3 font-mono">#${r.id}</td>
-            <td class="py-2 px-3">${r.status}</td>
-            <td class="py-2 px-3 font-black text-white">${r.winning_number !== null ? r.winning_number : '-'}</td>
-            <td class="py-2 px-3 font-mono text-[10px] text-slate-400 max-w-[260px] truncate" title="${r.status === 'settled' ? r.server_seed : '进行中隐藏'}">
-              ${r.status === 'settled' ? r.server_seed : '（进行中保密）'}
-            </td>
-            <td class="py-2 pl-3 text-slate-400">${fmtTime(r.settled_at || r.started_at)}</td>
-          </tr>
-        `).join('');
+function render() {
+  const sum = (list, key) => list.reduce((s, x) => s + Number(x[key] || 0), 0);
+  const live = data.server.env === 'live';
+  const up = data.server.uptimeSeconds;
+  const waiting = data.withdrawals.filter((w) => w.status === 'PENDING').length;
+  const cards = [
+    ['玩家数', data.players.length, 'blue'],
+    ['玩家总余额', money(sum(data.players, 'balance')), 'gold'],
+    ['累计充值', money(sum(data.deposits, 'amount')), 'green'],
+    ['累计提款（已提交）', money(sum(data.withdrawals.filter((w) => w.status === 'SUBMITTED'), 'amount')), ''],
+    ['待确认提款', waiting, waiting ? 'red' : ''],
+    ['运行环境', live ? '真钱 live' : '测试 sandbox', live ? 'red' : 'green'],
+    ['PayPal', data.server.paypalConfigured ? '已配置' : '未配置', data.server.paypalConfigured ? 'green' : ''],
+    ['运行时间', up < 3600 ? `${Math.floor(up / 60)} 分钟` : `${Math.floor(up / 3600)} 小时 ${Math.floor((up % 3600) / 60)} 分`, '']
+  ];
+  $('cards').replaceChildren(...cards.map(([label, value, color]) =>
+    h('div', { className: 'card ' + color }, h('small', { textContent: label }), h('b', { textContent: value }))));
 
-        $('ledger-tbody').innerHTML = ledger.map(l => `
-          <tr class="hover:bg-white/5">
-            <td class="py-2 pr-3 font-mono text-slate-400">${l.id}</td>
-            <td class="py-2 px-3 font-mono text-slate-300">${l.session_id}</td>
-            <td class="py-2 px-3 font-mono">${l.round_id || '-'}</td>
-            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-white/10">${l.type}</span></td>
-            <td class="py-2 px-3 font-bold tabular-nums ${l.delta >= 0 ? 'text-emerald-400' : 'text-red-400'}">${l.delta >= 0 ? '+' : ''}${l.delta}</td>
-            <td class="py-2 px-3 font-bold tabular-nums">$${l.balance_after.toLocaleString()}</td>
-            <td class="py-2 pl-3 text-slate-400">${fmtTime(l.created_at)}</td>
-          </tr>
-        `).join('');
+  balls('recent', data.history.slice(0, 12));
+  balls('history', data.history);
+  renderPlayers();
 
-        msg.textContent = '已同步 ' + new Date().toLocaleTimeString('zh-CN');
-      } catch (err) {
-        msg.textContent = '错误: ' + err.message;
-      }
-    }
+  const newest = (list, key) => [...list].sort((a, b) => String(b[key]).localeCompare(String(a[key])));
+  // 批次号末尾是提交时间戳
+  const submitted = (w) => Number(w.batchId.split('_').pop()) || 0;
+  const status = { SUBMITTED: ['已提交', 'green'], PENDING: ['待确认', 'gold'], FAILED: ['失败', 'red'] };
+  table('withdrawals', ['时间', '会话 ID', '邮箱', '金额', '状态', '错误', '批次号'],
+    [...data.withdrawals].sort((a, b) => submitted(b) - submitted(a)).map((w) => [
+      time(submitted(w)), copyId(w.sessionId), w.email, money(w.amount),
+      badge(...(status[w.status] || [w.status])), w.error || '—', w.batchId
+    ]));
+  table('deposits', ['时间', '会话 ID', '金额', '币种', '订单号'],
+    newest(data.deposits, 'at').map((d) => [time(d.at), copyId(d.sessionId), money(d.amount), d.currency, d.orderId]));
 
-    async function adjustBalance() {
-      const sessionId = $('adj-session').value.trim();
-      const delta = Number($('adj-amount').value);
-      const note = $('adj-note').value.trim() || 'admin_adjust';
-      const out = $('adj-result');
-      if (!sessionId || !Number.isInteger(delta) || delta === 0) {
-        out.className = 'text-xs text-center text-red-400';
-        out.textContent = '请填写正确的 Session ID 和非零整数金额';
-        return;
-      }
-      try {
-        const res = await fetch(`${getBase()}/admin/balance/adjust`, {
-          method: 'POST',
-          headers: getHeaders(),
-          body: JSON.stringify({ sessionId, delta, note })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || '调账失败');
-        out.className = 'text-xs text-center text-emerald-400';
-        out.textContent = `调账成功！新余额: $${data.balance.toLocaleString()}`;
-        loadAll();
-      } catch (err) {
-        out.className = 'text-xs text-center text-red-400';
-        out.textContent = err.message;
-      }
-    }
+  const actions = { balance: ['改余额', 'gold'], freeze: ['冻结', 'red'], unfreeze: ['解冻', 'green'] };
+  table('log', ['时间', '操作', '会话 ID', '变动', '操作后余额', '备注'], data.log.map((l) => [
+    time(l.at), badge(...(actions[l.action] || [l.action])), copyId(l.sessionId),
+    l.delta === undefined ? '—' : h('span', { className: l.delta > 0 ? 'plus' : 'minus', textContent: (l.delta > 0 ? '+' : '') + l.delta }),
+    l.balance === undefined ? '—' : money(l.balance), l.note || '—'
+  ]));
 
-    $('btn-refresh').addEventListener('click', loadAll);
-    $('btn-adjust').addEventListener('click', adjustBalance);
-    window.addEventListener('load', loadAll);
-  </script>
+  renderNav(waiting);
+}
+
+function renderNav(waiting) {
+  const counts = { players: data.players.length, withdrawals: waiting || null };
+  $('nav').replaceChildren(...Object.entries(PAGES).map(([key, label]) => {
+    const b = h('button', { type: 'button', className: key === page ? 'active' : '' }, h('span', { textContent: label }));
+    if (counts[key] != null) b.append(h('span', { className: 'count', textContent: counts[key] }));
+    b.addEventListener('click', () => { showPage(key); renderNav(waiting); });
+    return b;
+  }));
+}
+
+function showPage(key) {
+  page = key;
+  $('title').textContent = PAGES[key];
+  document.querySelectorAll('[data-page]').forEach((s) => { s.hidden = s.dataset.page !== key; });
+}
+
+/* 连接 */
+function loginMessage(text, isError) {
+  $('login-msg').textContent = text;
+  $('login-msg').className = 'msg' + (isError ? ' error' : '');
+}
+
+function setConnection(online) {
+  $('conn').className = 'conn' + (online ? '' : ' offline');
+  $('conn-text').textContent = online ? `已连接 · ${new Date().toLocaleTimeString('zh-CN', { hour12: false })} 更新` : '连接中断，正在重试';
+}
+
+function disconnect(message, isError) {
+  clearInterval(timer);
+  password = ''; data = null;
+  if ($('dialog').open) $('dialog').close();
+  $('app').hidden = true;
+  $('login-view').hidden = false;
+  loginMessage(message, isError);
+}
+
+async function load() {
+  try {
+    const next = await api('overview');
+    if (!password) return; // 请求期间已断开
+    data = next;
+    render();
+    setConnection(true);
+    $('app').hidden = false;
+    $('login-view').hidden = true;
+  } catch (e) {
+    // 密码错误或后台不可用时停止自动刷新，避免反复尝试导致锁定
+    if (e.status) return disconnect(e.message, true);
+    if (data) setConnection(false);
+    else loginMessage('无法连接服务器，请检查地址以及服务器是否已启动', true);
+  }
+}
+
+$('login').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  server = $('server').value.trim().replace(/\/+$/, '').replace(/\/(api|admin)$/, '');
+  password = $('password').value;
+  $('password').value = '';
+  clearInterval(timer);
+  loginMessage('连接中…');
+  $('connect').disabled = true;
+  showPage('overview');
+  await load();
+  $('connect').disabled = false;
+  if (data) timer = setInterval(load, 10000);
+});
+$('refresh').addEventListener('click', load);
+$('logout').addEventListener('click', () => disconnect('已断开连接'));
+$('search').addEventListener('input', () => data && renderPlayers());
+$('filter').addEventListener('change', () => data && renderPlayers());
+</script>
 </body>
 </html>
